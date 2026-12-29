@@ -211,3 +211,39 @@ for (const hz of [30, 60, 120]) {
   }
 }
 assert.equal(createMatch(['A', 'B'], 'glow', 1).games[0], 'glow')
+
+// Real sheet geometry in camera space, plus an unrelated patch of red.
+import { stroke } from './Rally/dist/js/arcade.js'
+function sheet(scale, theta, missing = -1, flip = 1) {
+  const buf = new Uint8Array(320 * 200 * 4)
+  for (let y = 10; y < 40; y++) for (let x = 5; x < 35; x++) buf[(y * 320 + x) * 4] = 210
+  ;[
+    [0, -40],
+    [-33, 21],
+    [33, 21],
+  ].forEach(([u, v], i) => {
+    if (i === missing) return
+    const x = 190 + scale * flip * (u * Math.cos(theta) - v * Math.sin(theta)),
+      y = 100 + scale * (v * Math.cos(theta) + u * Math.sin(theta))
+    for (let a = 0; a < 320; a++)
+      for (let b = 0; b < 200; b++)
+        if (Math.hypot(a - x, b - y) <= 19 * scale) buf[(b * 320 + a) * 4 + i] = 210
+  })
+  return locate(buf, 320, 200)
+}
+for (const size of [0.15, 0.35, 0.9])
+  for (const angle of [-2, -0.5, 0, 0.65, 2.7]) {
+    for (const i of [0, 1, 2]) assert.equal(sheet(size, angle, i), null)
+    assert.equal(sheet(size, angle, -1, -1), null)
+    const p = sheet(size, angle)
+    assert(Math.abs(p.x - (1 - 190 / 320)) < 0.006 && Math.abs(p.y - 0.5) < 0.01)
+    assert(Math.cos(p.angle + Math.PI / 2 + angle) > 0.99)
+  }
+for (const hz of [30, 60, 90, 120])
+  for (const speed of [-0.8, 0, 0.8]) {
+    const trail = Array.from({ length: 9 }, (_, i) => ({
+      x: 0.5 + (speed * (i - 9)) / hz,
+      t: 1 + (i - 9) / hz,
+    }))
+    assert(Math.abs(stroke(trail, { x: 0.5 }, 1) - speed / 15) < 1e-6)
+  }

@@ -24,3 +24,7 @@ Completed • Add Rally Night handoffs, tied podiums and rotating rematches. Nex
 Completed • Add daily courses and ten second practice replays. Next • Check delayed frames, motion range and TV readability.
 Completed • Reject stale poses and expose camera and worker timing separately. Next • Test a slow precision event and inspect the final screen layouts.
 Completed • Guide Lantern Drift with precision holds and verify Rally Night. Next • Test two differently sized players sharing a camera on Mac and iPhone, compare Compact and calibrated travel, measure response and verify audio sync.
+
+## First Serve
+Baseline aa99609362768a1db845bd47558faf27254dd668 on dev/rally-overnight. Working locally on dev/first-serve.
+Completed • Separate marker islands and measure tennis aim in time. Next • Add guided reach check and private numeric download.

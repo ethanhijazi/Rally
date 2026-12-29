@@ -1,3 +1,4 @@
+import {clearPaddle} from './paddle.js'
 import { stamp, ageMs, tooOld, scalePoint } from './timing.js'
 // Camera + body tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
 import { JointFilter, TUNING } from './filter.js'
@@ -142,6 +143,7 @@ export async function startCamera(onStatus, onLost) {
 }
 
 export function stopCamera() {
+  clearPaddle()
   serial++
   tracker.on = tracker.ready = false
   tracker.pose = []

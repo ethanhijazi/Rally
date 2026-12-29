@@ -44,3 +44,8 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Guide Lantern Drift with precision holds and verify Rally Night
 A calm precision event rewards steady aim with a light over a lake. Keep the five-game Cup unchanged. Inspected desktop and phone lobby, handoff and lake. Chromium passed the local suite including simulated wrist, keyboard, pointer and touch, party turns and daily retries after fixing a missing impact filter value. Blank-frame CPU model median 39.6 ms here is not player latency.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+
+# First Serve
+## Separate marker islands and measure tennis aim in time
+The old four-frame window covered 133 ms at 30 Hz and 33 ms at 120 Hz. A 67 ms interpolated interval now gives equal aim in synthetic strokes through 120 Hz. The three-dot sheet keeps wrist fallback and rejects ambiguous matches. Synthetic rotations, sizes, missing dots, wrong handedness and a red distractor passed. Chromium recognized the actual SVG at 24 to 140 pixels and rendered one A4 or Letter page with a 140 mm target and 50 mm check line. Physical print and grip remain untested.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

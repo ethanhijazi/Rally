@@ -82,6 +82,21 @@ export function chart(g) {
       : 1
   return o
 }
+// Compare the same interval at 30, 60 and 120 Hz. Interpolate the start of a short stroke.
+export function stroke(trail,p,now){
+  const start=now-1/15
+  if(now-trail.at(-1).t>0.1)return p.x-trail.at(-1).x
+  let a=trail[0]
+  for(const b of trail.slice(1).concat(p)){
+    const end=b.t??now
+    if(end>=start){
+      const f=end>a.t?clamp((start-a.t)/(end-a.t)):0
+      return p.x-(a.x+(b.x-a.x)*f)
+    }
+    a=b
+  }
+  return 0
+}
 function crosses(a, b, o) {
   if (!a) return false
   const x = b.x - a.x,
@@ -140,7 +155,7 @@ export function advance(g, dt, hands, body) {
         const [id, p] = Object.entries(hands).find(([k, v]) => crosses(g.paths[k]?.at(-1), v, o))
         // Aim from recent lateral travel, so a vertical block stays near center.
         const trail = g.paths[id],
-          dx = p.x - trail[Math.max(0, trail.length - 4)].x
+          dx = stroke(trail,p,now)
         g.aim = 0.5 + Math.max(-0.32, Math.min(0.32, dx * 4))
         g.aiWait = now + 0.19
         g.returned = { ...o, start: now }
@@ -175,7 +190,7 @@ export function advance(g, dt, hands, body) {
   })
   g.sparks = g.sparks.filter((s) => now - s.start < 0.44)
   for (const id in g.paths) if (!hands[id]) delete g.paths[id]
-  for (const [id, p] of Object.entries(hands)) g.paths[id] = [...(g.paths[id] || []).slice(-8), { ...p }]
+  for (const [id, p] of Object.entries(hands)) g.paths[id] = [...(g.paths[id] || []).slice(-8), { ...p,t:now }]
 }
 export function paint(c, w, h, g, body = {}, poster = false) {
   const t = g.elapsed,
