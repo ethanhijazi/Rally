@@ -273,3 +273,12 @@ dialog option{background:#1a2751}
 #medals{margin-left:auto;font-size:16px;color:#ffdb81}
 #retry-part{margin-bottom:14px;white-space:normal}
 @media(max-width:640px){#today{flex:1}#medals{font-size:14px}#lobby{gap:7px}.training .button{padding:5px 8px}}
+#tv-tip{flex-basis:100%;font-size:clamp(17px,1.65vw,25px);color:#dcff54}
+.tv #lobby .name{font-size:clamp(22px,2.7vw,60px)}
+.tv #lobby .how,.tv .button,.tv #status,.tv #turn-tip{font-size:clamp(16px,1.55vw,34px)}
+.tv #brand{font-size:clamp(18px,1.9vw,38px)}
+.tv #banner span,.tv #panel-note{font-size:clamp(22px,2vw,46px)}
+.tv .board span{font-size:clamp(28px,4vw,80px)}
+.tv dialog{width:min(760px,94vw);font-size:clamp(19px,1.9vw,38px)}
+#readout{font-size:clamp(14px,1.22vw,22px);border-radius:10px 10px 0 0}
+@media(max-width:640px){.tv .court{grid-template-rows:repeat(3,230px);min-height:706px}}

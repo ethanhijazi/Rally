@@ -60,7 +60,7 @@ def run():
             data.picture?.close()
             const points=Array.from({length:33},(_,i)=>({x:i%2?.58:.42,y:i>20?.7:.4,visibility:1}))
             setTimeout(()=>this.onmessage({data:{type:data.picture?'pose':'ready',
-                points:window.occluded?null:points,time:data.time,setup:'fixture'}}),3)
+                points:window.occluded?null:points,time:data.time,cost:2,setup:'fixture'}}),window.slow?360:3)
           }
           terminate(){}
         }
@@ -83,10 +83,13 @@ def run():
         page.wait_for_selector('body.camera[data-screen=lobby]',timeout=6000)
         page.locator('[data-game=dash]').click()
         page.wait_for_selector('body[data-screen=play]',timeout=5000)
-        page.evaluate('window.occluded=true')
+        # Verify that old frames cannot control a turn.
+        page.evaluate('window.slow=true')
         page.wait_for_selector('body[data-screen=lost]',timeout=4000)
-        page.evaluate('window.occluded=false')
+        assert page.locator('#banner-big').inner_text()=='Camera delayed'
+        page.evaluate('window.slow=false')
         page.wait_for_selector('body[data-screen=count]',timeout=4000)
+        # Verify that old frames cannot control a turn.
         page.evaluate('window.occluded=true')
         page.wait_for_selector('body[data-screen=lost]',timeout=4000)
         page.locator('#manual').click()

@@ -1,3 +1,4 @@
+import {stamp,ageMs,tooOld,scalePoint} from './timing.js'
 // Camera + body tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
 import { JointFilter, TUNING } from './filter.js'
 
@@ -70,7 +71,8 @@ export async function startCamera(onStatus, onLost) {
     tracker.aspect = feed.videoWidth / feed.videoHeight || 4 / 3
     tracker.ready = true
     lastResult = 0
-    tracker.stats.camera = tracker.stats.tracking = 0
+    Object.assign(tracker.stats,{camera:0,tracking:0,delay:0,cost:0,frame:null,arrived:null,skipped:0,late:0,source:'callback'})
+    tracker.started=performance.now()
     watchFrames(id)
     keepAwake()
     return true
@@ -152,7 +154,11 @@ function watchFrames(id) {
     const now = performance.now(), taken = info?.captureTime
     if (previous && now - previous < 1000) tracker.stats.camera = average(tracker.stats.camera, now - previous)
     previous = now
-    shot = { time: taken <= now && now - taken < 200 ? taken : now, id }
+    tracker.stats.arrived=now
+    const when=stamp(taken,now)
+    if(tooOld(now,when.time)){tracker.stats.late++;return}
+    if(busy&&shot!==sent)tracker.stats.skipped++
+    shot = { ...when,id }
     if (!busy) send()
   }
   next()
@@ -162,6 +168,7 @@ function watchFrames(id) {
 async function send() {
   const s = sent = shot
   if (!s || !worker) return
+  if(tooOld(performance.now(),s.time)){tracker.stats.late++;return}
   busy = true
   try {
     const picture = await createImageBitmap(feed)
@@ -174,12 +181,16 @@ async function send() {
 }
 let lastSent = 0
 
-function receive({ points, time }) {
+function receive({ points, time,cost }) {
   if (!tracker.ready || sent?.id !== serial || sent.time !== time) return
   const now = performance.now(), stats = tracker.stats
   if (lastResult && now - lastResult < 1000) stats.tracking = average(stats.tracking, now - lastResult)
   lastResult = now
+  stats.source=sent.source
+  if(Number.isFinite(cost))stats.cost=average(stats.cost,cost)
   stats.delay = average(stats.delay, now - time)
+  if(tooOld(now,time)){stats.late++;return}
+  stats.frame=time
   if (points) for (const i of JOINTS)
     (filters[i] ||= new JointFilter([11,12,23,24].includes(i)?{...TUNING,steady:1.25,lead:.24,maxSpeed:4}:TUNING)).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility)
 }
@@ -187,14 +198,18 @@ function receive({ points, time }) {
 // Call once per screen refresh.
 export function updatePose(dt) {
   const now = performance.now() / 1000, pose = []
-  if (tracker.ready) for (const i of JOINTS) pose[i] = filters[i]?.at(now, dt) || null
+  tracker.lagging=tracker.ready&&tooOld(now*1000,tracker.stats.frame??tracker.started)
+  if (tracker.ready&&!tracker.lagging) for (const i of JOINTS) pose[i] = filters[i]?.at(now, dt) || null
   tracker.pose = pose
 }
 
 // Stats in plain numbers, for the setup screen and the T readout.
 export function readout() {
   const s = tracker.stats, rate = ms => ms ? Math.round(1000 / ms) : 0
-  return { camera: rate(s.camera), tracking: rate(s.tracking), delay: Math.round(s.delay), setup: s.setup, size: `${feed.videoWidth}×${feed.videoHeight}` }
+  const now=performance.now()
+  return {camera:ageMs(now,s.arrived)>500?0:rate(s.camera),tracking:!lastResult||now-lastResult>500?0:rate(s.tracking),
+    age:s.frame==null?'—':Math.round(ageMs(now,s.frame)),source:s.source,cost:s.cost?Math.round(s.cost):'—',
+    late:s.late,skipped:s.skipped, delay: Math.round(s.delay), setup: s.setup, size: `${feed.videoWidth}×${feed.videoHeight}` }
 }
 
 /* ---------- Hands ---------- */
@@ -207,8 +222,7 @@ export function palm(pose, side) {
 
 // Camera position -> screen position (0..1), using the reach measured in calibration.
 export function toScreen(p) {
-  const b = tracker.box
-  return { x: (p.x - b.l) / (b.r - b.l), y: (p.y - b.t) / (b.b - b.t) }
+  return scalePoint(p,tracker.box,tracker.gain)
 }
 const clamp = v => Math.max(0, Math.min(1, v))
 

@@ -22,3 +22,4 @@ Baseline 59a4bddeb124425ba983d84f1392aa9c36ebd278 on dev/rally-overnight. Local 
 Completed • Isolate seeded challenges from frame cadence and particle randomness. Next • Party setup, turn prompts and podium.
 Completed • Add Rally Night handoffs, tied podiums and rotating rematches. Next • Daily course and focused practice segments.
 Completed • Add daily courses and ten second practice replays. Next • Check delayed frames, motion range and TV readability.
+Completed • Reject stale poses and expose camera and worker timing separately. Next • Test a slow precision event and inspect the final screen layouts.

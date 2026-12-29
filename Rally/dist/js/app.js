@@ -420,7 +420,7 @@ function frame(t) {
     text(
       $('readout'),
       tracker.ready
-        ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck ? 'duck' : tracker.body.reach ? 'reach' : 'neutral'} · ${r.setup}`
+        ? `Camera ${r.size} at ${r.camera}/s. Worker ${r.tracking}/s · inference ${r.cost} ms · age ${r.age} ms from ${r.source} · skipped ${r.skipped} · stale ${r.late}. Lane ${tracker.body.lane} · ${tracker.body.duck ? 'duck' : tracker.body.reach ? 'reach' : 'neutral'} · ${r.setup}`
         : 'Camera off',
     )
   }
@@ -430,7 +430,7 @@ function frame(t) {
     game.side = tracker.body.side
     hands = game.side ? { [game.side]: hands[game.side] } : {}
   }
-  if ($('tag').checked && tracker.ready && (screen === 'lobby' || game.id === 'tennis')) {
+  if (!tracker.lagging && $('tag').checked && tracker.ready && (screen === 'lobby' || game.id === 'tennis')) {
     const marker = paddle(feed, t)
     text(
       $('signal'),
@@ -495,10 +495,10 @@ function frame(t) {
   if (screen === 'play' && missing > 0) forgetHands()
   if (screen === 'play' && missing > 0.7) go('lost')
   if (screen === 'lost') {
-    text($('banner-big'), 'Come back into view')
+    text($('banner-big'), tracker.lagging?'Camera delayed':'Come back into view')
     text(
       $('banner-small'),
-      !game.assisted && (game.id === 'dash' || game.queue?.[0]?.kind === 'DUCK')
+      tracker.lagging?'Paused • Waiting for a fresh frame':!game.assisted && (game.id === 'dash' || game.queue?.[0]?.kind === 'DUCK')
         ? 'Clock paused • Show shoulders and hips'
         : 'Clock paused • Show a hand in the frame',
     )
@@ -546,6 +546,12 @@ function frame(t) {
   if (tracker.ready && ['lobby', 'play', 'paused', 'end'].includes(screen))
     updateHolds(hands, t, dt, screen === 'play' ? { seconds: 1.6, quiet: true } : {})
   else clearHands()
+}
+$('range').onchange=()=>{tracker.gain=Number($('range').value);restHands()}
+$('tv').onchange=()=>{
+  document.body.classList.toggle('tv',$('tv').checked)
+  $('tv-tip').hidden=!$('tv').checked
+  posters()
 }
 $('stats').onclick = () => {
   $('readout').hidden = !$('readout').hidden

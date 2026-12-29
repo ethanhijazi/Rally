@@ -38,3 +38,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Add daily courses and ten second practice replays
 Five daily games rotate with a day seed and accuracy goal. A missed cue opens its surrounding section without changing records. Browser passed five repeatable finales, daily miss replay, party and solo checks. Keep minutes limited to completed solo rounds and label manual play.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Reject stale poses and expose camera and worker timing separately
+Keep one job in flight with a latest-frame slot. Drop captures and results aged 250 ms or more. Stats distinguishes callback age from capture age and worker cost. Injected 360 ms worker delay triggered Camera delayed and recovered, followed by occlusion and manual stop. Added compact hand travel and TV view with clear-space guidance.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
