@@ -63,15 +63,23 @@ body:not(.camera) .with-camera, .camera .no-camera { display: none; }
 #calib { display: grid; grid-template-columns: 3fr 2fr; background: var(--court); }
 #mirror { width: 100%; height: 100%; min-width: 0; min-height: 0; border-right: 8px solid var(--line); transition: border-color .15s var(--ease); }
 .good #mirror { border-color: var(--ball); }
-.coach { display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 40px; min-width: 0; }
-.coach h2 { font-size: clamp(36px, 4.4vw, 72px); }
+.coach { display: flex; flex-direction: column; justify-content: safe center; gap: 16px; padding: 32px 40px; min-width: 0; overflow-y: auto; }
+.coach h2 { font-size: clamp(36px, 4vw, 64px); }
 #calib-hint { min-height: 1.3em; font-size: clamp(24px, 2.6vw, 40px); line-height: 1.3; color: var(--soft); }
 .good #calib-hint { color: var(--ball); }
-ol { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 16px; }
-li { position: relative; padding-bottom: 16px; font-size: 22px; color: var(--soft); }
-li[data-state=now], li[data-state=done] { color: #fff; }
-li::before, li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--court-deep); }
-li::after { background: var(--ball); transform: scaleX(var(--p, 0)); transform-origin: left; }
+#calib-steps { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 16px; }
+#calib-steps li { position: relative; padding-bottom: 16px; font-size: 22px; color: var(--soft); }
+#calib-steps li[data-state=now], #calib-steps li[data-state=done] { color: #fff; }
+#calib-steps li::before, #calib-steps li::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--court-deep); }
+#calib-steps li::after { background: var(--ball); transform: scaleX(var(--p, 0)); transform-origin: left; }
+select {
+  font: inherit; color: #fff; background: var(--court-deep); border: 0; border-radius: 10px;
+  min-height: 48px; padding: 0 12px; flex: 1; min-width: 0;
+}
+.field { display: flex; align-items: center; gap: 12px; }
+summary { cursor: pointer; }
+details ol { padding-left: 24px; margin: 12px 0 0; display: grid; gap: 8px; font-size: 18px; color: var(--soft); }
+#readout { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); padding: 8px 16px; background: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* ---------- Game ---------- */
@@ -109,8 +117,8 @@ li::after { background: var(--ball); transform: scaleX(var(--p, 0)); transform-o
   #calib { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
   #mirror { border-right: 0; border-bottom: 8px solid var(--line); }
   .coach { padding: 20px; gap: 12px; }
-  ol { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  li { font-size: 15px; padding-bottom: 12px; }
+  #calib-steps { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #calib-steps li { font-size: 15px; padding-bottom: 12px; }
   .board { top: 12px; left: 12px; } #pause { top: 12px; right: 12px; min-height: 56px; }
   .board div { min-width: 84px; padding: 8px 12px; }
   .board span { font-size: 36px; } .board small { font-size: 14px; }

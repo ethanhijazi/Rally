@@ -1,5 +1,5 @@
 // Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
-import { tracker, startCamera, stopCamera, readPose, readHands } from './tracking.js'
+import { tracker, startCamera, stopCamera, updatePose, readHands, readout, listCameras, currentCamera, chooseCamera } from './tracking.js'
 import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
 import { updateHolds, clearHands, restHands } from './hold.js'
 import { GAMES, LENGTH, game, newGame, forgetHands, gameFrame, poster } from './games.js'
@@ -34,13 +34,18 @@ function status(message) {
 }
 
 /* ---------- Camera and setup ---------- */
-$('camera').onclick = async () => {
-  if (tracker.on) { stopCamera(); return status() }
+$('camera').onclick = () => {
+  if (!tracker.on) return connect()
+  stopCamera()
+  status()
+}
+async function connect() {
   setup()
   try {
-    if (await startCamera(show, () => cameraGone('The camera was disconnected'))) {
+    if (await startCamera(show, cameraGone)) {
       $('calib-skip').disabled = false
       status()
+      fillCameras()
     }
   } catch (e) { go('lobby'); status(e.message) }
 }
@@ -49,9 +54,21 @@ function setup() {
   $('calib-skip').disabled = !tracker.ready
   $('calib').classList.remove('good')
   text($('calib-hint'), '')
+  text($('calib-note'), '')
   beginCalibration(() => { go('lobby'); status() })
 }
 $('recalibrate').onclick = setup
+async function fillCameras() {
+  const cameras = await listCameras(), now = currentCamera()
+  $('camera-list').replaceChildren(...cameras.map(c => new Option(c.name, c.id, false, c.id === now)))
+}
+$('camera-list').onchange = e => {
+  chooseCamera(e.target.value, e.target.selectedOptions[0].text)
+  stopCamera()
+  connect()
+}
+// An iPhone shows up a moment after it is mounted
+navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (tracker.ready) fillCameras() })
 $('calib-skip').onclick = () => { go('lobby'); status() }
 $('calib-cancel').onclick = () => { stopCamera(); go('lobby'); status() }
 function cameraGone(message) {
@@ -90,6 +107,7 @@ const arena = $('arena')
 arena.onpointermove = arena.onpointerdown = e => { mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight } }
 onkeydown = e => {
   if (e.key === 'Escape' && screen === 'play') pause()
+  if (e.key === 't' && !e.metaKey && !e.ctrlKey) $('readout').hidden = !$('readout').hidden
   if (e.key.startsWith('Arrow') && !$('stage').hidden) { keys.add(e.key); e.preventDefault() }
 }
 onkeyup = e => keys.delete(e.key)
@@ -108,8 +126,12 @@ function frame(t) {
   requestAnimationFrame(frame)
   const dt = Math.min(.1, Math.max(0, (t - last) / 1000))
   last = t
-  if (!readPose(t)) cameraGone('Body tracking stopped')
-  const hands = tracker.ready ? readHands(t, dt) : manualHand(dt)
+  updatePose(dt)
+  if (!$('readout').hidden) {
+    const r = readout()
+    text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. ${r.setup}` : 'Camera off')
+  }
+  const hands = tracker.ready ? readHands() : manualHand(dt)
   const present = Object.keys(hands).length > 0
   seen = present ? seen + dt : 0
   missing = present ? 0 : missing + dt

@@ -1,44 +1,77 @@
-// Camera + pose tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
+// Camera + body tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
+import { JointFilter } from './filter.js'
+
 export const LEFT = 15, RIGHT = 16
 const FULL_FRAME = { l: .08, r: .92, t: .08, b: .85 }
+const JOINTS = [0, 11, 12, 13, 14, 15, 16, 19, 20, 23, 24, 25, 26, 27, 28]
+const SAVED = 'rally-camera'
 
 export const feed = document.getElementById('feed')
-export const tracker = { on: false, ready: false, pose: [], box: { ...FULL_FRAME }, aspect: 4 / 3 }
+export const tracker = {
+  on: false, ready: false, aspect: 4 / 3, box: { ...FULL_FRAME },
+  pose: [], // smoothed and predicted to this instant
+  stats: { setup: '', camera: 0, tracking: 0, delay: 0 },
+}
 
-let stream, model, wake, serial = 0
-let lastFrame = -1, lastRead = 0, lastSeen = 0, cost = 0
-let smooth = {}
+let stream, wake, worker, loading, serial = 0
+let filters = {}, busy = false, shot = null, sent = null, lastResult = 0, lost = () => {}
 
 export class CameraError extends Error {}
 
+/* ---------- Choosing a camera ---------- */
+// Names are only available once the browser has camera permission.
+export async function listCameras() {
+  const all = await navigator.mediaDevices?.enumerateDevices().catch(() => []) || []
+  // Desk View is the iPhone's picture of the table, never of the player.
+  return all.filter(d => d.kind === 'videoinput' && d.deviceId && !/desk view/i.test(d.label))
+    .map((d, i) => ({ id: d.deviceId, name: d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)$/i, '') || `Camera ${i + 1}` }))
+}
+export const currentCamera = () => stream?.getVideoTracks()[0]?.getSettings().deviceId
+export function chooseCamera(id, name) { try { localStorage.setItem(SAVED, JSON.stringify({ id, name })) } catch { /* private mode */ } }
+function savedCamera() { try { return JSON.parse(localStorage.getItem(SAVED)) } catch { return null } }
+
+async function openCamera() {
+  // 720p uses the camera's full width. 60 pictures a second halves the delay where the camera can do it.
+  const want = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }
+  const open = extra => navigator.mediaDevices.getUserMedia({ video: { ...want, ...extra }, audio: false })
+  // Null if that camera is unplugged or busy, so another one can step in
+  const exactly = id => open({ deviceId: { exact: id } }).catch(e => { if (e.name === 'NotAllowedError') throw e; return null })
+  const saved = savedCamera()
+  const first = saved && await exactly(saved.id) || await open({ facingMode: 'user' })
+  if (!saved || first.getVideoTracks()[0].getSettings().deviceId === saved.id) return first
+  // Some browsers hand out new ids on every visit, so fall back to the camera's name.
+  const match = (await listCameras()).find(c => c.name === saved.name)
+  if (!match || match.id === first.getVideoTracks()[0].getSettings().deviceId) return first
+  first.getTracks().forEach(t => t.stop())
+  return await exactly(match.id) || open({ facingMode: 'user' })
+}
+
+/* ---------- Starting and stopping ---------- */
 // Resolves true when tracking is live, false if it was cancelled while starting.
 export async function startCamera(onStatus, onLost) {
   if (!navigator.mediaDevices?.getUserMedia)
     throw new CameraError('The camera needs HTTPS or localhost. You can still play with a mouse.')
   const id = ++serial
+  lost = onLost
   tracker.on = true
   tracker.box = { ...FULL_FRAME }
   try {
     onStatus('Allow the camera when your browser asks')
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 } }, audio: false })
+    const s = await openCamera()
     if (id !== serial) { s.getTracks().forEach(t => t.stop()); return false }
     stream = s
     feed.srcObject = s
-    s.getVideoTracks()[0].onended = () => { if (id === serial) { stopCamera(); onLost() } }
+    s.getVideoTracks()[0].onended = () => { if (id === serial) { stopCamera(); onLost('The camera was disconnected') } }
     await feed.play()
     if (id !== serial) return false
     onStatus('Loading the body tracker')
-    if (!model) {
-      const { FilesetResolver, PoseLandmarker } = await import('../vision_bundle.mjs')
-      const m = await PoseLandmarker.createFromOptions(await FilesetResolver.forVisionTasks('./wasm'),
-        { baseOptions: { modelAssetPath: './pose.task' }, runningMode: 'VIDEO' })
-      if (model) m.close()
-      else model = m
-    }
+    await startWorker()
     if (id !== serial) return false
     tracker.aspect = feed.videoWidth / feed.videoHeight || 4 / 3
     tracker.ready = true
-    lastFrame = -1
+    lastResult = 0
+    tracker.stats.camera = tracker.stats.tracking = 0
+    watchFrames(id)
     keepAwake()
     return true
   } catch (e) {
@@ -46,6 +79,7 @@ export async function startCamera(onStatus, onLost) {
     stopCamera()
     throw new CameraError(e.name === 'NotAllowedError'
       ? 'The camera is blocked. Allow it in your browser settings and try again.'
+      : e.name === 'NotFoundError' ? 'No camera found. You can still play with a mouse.'
       : 'The camera or body tracker did not start. You can still play with a mouse.')
   }
 }
@@ -54,12 +88,38 @@ export function stopCamera() {
   serial++
   tracker.on = tracker.ready = false
   tracker.pose = []
-  smooth = {}
+  filters = {}
+  shot = sent = null
   stream?.getTracks().forEach(t => t.stop())
   stream = null
   feed.srcObject = null
   wake?.release().catch(() => {})
   wake = null
+}
+
+function startWorker() {
+  return loading ||= new Promise((resolve, reject) => {
+    const fail = message => {
+      worker?.terminate()
+      worker = loading = null
+      busy = false
+      reject(new Error(message))
+      if (tracker.ready) { stopCamera(); lost('Body tracking stopped') }
+    }
+    worker = new Worker(new URL('./pose-worker.js', import.meta.url))
+    worker.onerror = e => fail(e.message)
+    worker.onmessage = ({ data }) => {
+      if (data.type === 'error') return fail(data.message)
+      tracker.stats.setup = data.setup
+      if (data.type === 'ready') return resolve()
+      busy = false
+      receive(data)
+      if (shot !== sent) send() // a newer picture arrived meanwhile
+    }
+    // Add ?tracker=cpu to the address if a graphics driver misbehaves.
+    const from = new URLSearchParams(location.search).get('tracker') === 'cpu' ? 1 : 0
+    worker.postMessage({ type: 'start', root: new URL('../', import.meta.url).href, from })
+  })
 }
 
 // Nobody touches the laptop during motion play, so stop the display from sleeping.
@@ -73,25 +133,71 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && tracker.ready) keepAwake() })
 
-// Runs the pose model when there is a new video frame. Returns false if tracking crashed.
-export function readPose(t) {
-  if (!tracker.ready) return true
-  // Leave at least half the time for the game, so slow machines keep a smooth picture.
-  if (t - lastRead > Math.max(30, cost * 2) && feed.readyState >= 2 && feed.currentTime !== lastFrame) {
-    lastFrame = feed.currentTime
-    lastRead = t
-    try {
-      const began = performance.now()
-      const raw = model.detectForVideo(feed, t).landmarks[0] || []
-      cost += (performance.now() - began - cost) * .2
-      tracker.pose = raw.map(p => p.visibility >= .55 ? { x: 1 - p.x, y: p.y } : null)
-      if (raw.length) lastSeen = t
-    } catch { return false }
+/* ---------- Camera pictures in, body positions out ---------- */
+const average = (old, value) => old ? old + (value - old) * .08 : value
+
+// Called the moment each camera picture arrives, instead of checking on a timer.
+function watchFrames(id) {
+  let previous = 0, seen = -1
+  const next = () => feed.requestVideoFrameCallback ? feed.requestVideoFrameCallback(arrived) : requestAnimationFrame(poll)
+  const poll = now => {
+    if (id !== serial) return
+    if (feed.currentTime === seen) return requestAnimationFrame(poll)
+    seen = feed.currentTime
+    arrived(now)
   }
-  if (t - lastSeen > 500) tracker.pose = []
-  return true
+  const arrived = (_, info) => {
+    if (id !== serial) return
+    next()
+    const now = performance.now(), taken = info?.captureTime
+    if (previous && now - previous < 1000) tracker.stats.camera = average(tracker.stats.camera, now - previous)
+    previous = now
+    shot = { time: taken <= now && now - taken < 200 ? taken : now, id }
+    if (!busy) send()
+  }
+  next()
 }
 
+// One picture at a time, always the newest, so a queue of old pictures can never build up.
+async function send() {
+  const s = sent = shot
+  if (!s || !worker) return
+  busy = true
+  try {
+    const picture = await createImageBitmap(feed)
+    if (s.id !== serial) { picture.close(); busy = false; if (shot && shot !== s) send(); return }
+    // MediaPipe needs times that only ever go up, across cameras too.
+    s.time = Math.max(s.time, lastSent + .01)
+    lastSent = s.time
+    worker.postMessage({ type: 'picture', picture, time: s.time }, [picture])
+  } catch { busy = false }
+}
+let lastSent = 0
+
+function receive({ points, time }) {
+  if (!tracker.ready || sent?.id !== serial || sent.time !== time) return
+  const now = performance.now(), stats = tracker.stats
+  if (lastResult && now - lastResult < 1000) stats.tracking = average(stats.tracking, now - lastResult)
+  lastResult = now
+  stats.delay = average(stats.delay, now - time)
+  if (points) for (const i of JOINTS)
+    (filters[i] ||= new JointFilter()).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility)
+}
+
+// Call once per screen refresh.
+export function updatePose(dt) {
+  const now = performance.now() / 1000, pose = []
+  if (tracker.ready) for (const i of JOINTS) pose[i] = filters[i]?.at(now, dt) || null
+  tracker.pose = pose
+}
+
+// Stats in plain numbers, for the setup screen and the T readout.
+export function readout() {
+  const s = tracker.stats, rate = ms => ms ? Math.round(1000 / ms) : 0
+  return { camera: rate(s.camera), tracking: rate(s.tracking), delay: Math.round(s.delay), setup: s.setup, size: `${feed.videoWidth}×${feed.videoHeight}` }
+}
+
+/* ---------- Hands ---------- */
 // The palm sits past the wrist, toward the index knuckle.
 export function palm(pose, side) {
   const wrist = pose[side], finger = pose[side + 4]
@@ -106,28 +212,19 @@ export function toScreen(p) {
 }
 const clamp = v => Math.max(0, Math.min(1, v))
 
-// Smoothed hands for this frame: { 15: {x, y, raised, angle}, 16: ... } in screen units.
-export function readHands(t, dt) {
+// Hands for this screen refresh: { 15: {x, y, raised, angle}, 16: ... } in screen units.
+export function readHands() {
   const pose = tracker.pose, out = {}
   for (const side of [LEFT, RIGHT]) {
     const p = palm(pose, side)
-    let s = smooth[side]
-    if (p) {
-      const target = toScreen(p), x = clamp(target.x), y = clamp(target.y)
-      if (!s) s = smooth[side] = { x, y, angle: -Math.PI / 2 }
-      // Steady when the hand is still, quick when it moves.
-      const k = 1 - Math.exp(-dt * (9 + Math.hypot(x - s.x, y - s.y) * 220))
-      s.x += (x - s.x) * k
-      s.y += (y - s.y) * k
-      s.seen = t
-      const wrist = pose[side], elbow = pose[side - 2], hip = pose[side + 8], shoulder = pose[side - 4]
-      if (elbow) s.angle = Math.atan2(p.y - elbow.y, (p.x - elbow.x) * tracker.aspect)
+    if (!p) continue
+    const s = toScreen(p), wrist = pose[side], elbow = pose[side - 2], hip = pose[side + 8], shoulder = pose[side - 4]
+    out[side] = {
+      x: clamp(s.x), y: clamp(s.y),
+      angle: elbow ? Math.atan2(p.y - elbow.y, (p.x - elbow.x) * tracker.aspect) : -Math.PI / 2,
       // An arm hanging at your side should never press anything.
-      s.raised = hip && shoulder ? wrist.y < hip.y - (hip.y - shoulder.y) * .15 : !elbow || wrist.y < elbow.y
+      raised: hip && shoulder ? wrist.y < hip.y - (hip.y - shoulder.y) * .15 : !elbow || wrist.y < elbow.y,
     }
-    // Fast swipes blur for a frame or two, so keep a hand briefly after it drops out.
-    if (s && t - s.seen < 250) out[side] = s
-    else delete smooth[side]
   }
   return out
 }

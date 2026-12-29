@@ -33,7 +33,7 @@
       <p class="note no-camera">Turn on the camera, or pick a game and use a mouse or touch. Video never leaves this device.</p>
       <p class="note with-camera">Hold it over a game until the ring closes</p>
     </div>
-    <button id="recalibrate" class="button quiet with-camera" data-hold>Set up again</button>
+    <button id="recalibrate" class="button quiet with-camera" data-hold>Camera setup</button>
     <button id="camera" class="button"><span class="no-camera">Turn on camera</span><span class="with-camera">Turn off camera</span></button>
   </footer>
 </section>
@@ -48,6 +48,17 @@
       <li>Arms wide</li>
       <li>Hands up</li>
     </ol>
+    <p id="calib-note" class="note"></p>
+    <label class="field">Camera <select id="camera-list"></select></label>
+    <details>
+      <summary>Use an iPhone as the camera</summary>
+      <ol>
+        <li>Sign in to the same Apple Account on the iPhone and Mac, with Wi-Fi and Bluetooth on for both</li>
+        <li>Lock the iPhone and stand it sideways next to the screen, back cameras facing you</li>
+        <li>Pick it from the camera list above</li>
+        <li>In the green video menu at the top of the Mac screen, turn off Center Stage</li>
+      </ol>
+    </details>
     <div class="actions">
       <button id="calib-skip" class="button quiet">Skip setup</button>
       <button id="calib-cancel" class="button quiet">Cancel</button>
@@ -73,6 +84,7 @@
   </div>
 </section>
 
+<p id="readout" hidden></p>
 <canvas id="hands"></canvas>
 <video muted playsinline id="feed"></video>
 <script type="module" src="js/app.js"></script>

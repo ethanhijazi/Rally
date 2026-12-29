@@ -1,6 +1,6 @@
 // Three-step setup: stand in view, arms wide, hands up. Produces the box your hands can reach,
 // which is then stretched over the whole screen.
-import { tracker, feed, palm, LEFT, RIGHT } from './tracking.js'
+import { tracker, feed, palm, readout, LEFT, RIGHT } from './tracking.js'
 import { fit, bones } from './art.js'
 
 const STEPS = [
@@ -22,8 +22,11 @@ export function beginCalibration(onDone) {
 export function show(text) { set($('calib-title'), text) }
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text }
 
+// Average over the hold, so one bad reading can't set your reach.
+const settle = (side, v, dt) => { reach[side] = (reach[side] ?? v) + (v - (reach[side] ?? v)) * Math.min(1, dt * 6) }
+
 // Checks the current step. Returns { ok, hint }.
-function check() {
+function check(dt) {
   const p = tracker.pose, a = tracker.aspect
   const [ls, rs, lh, rh] = [11, 12, 23, 24].map(i => p[i])
   if (!ls || !rs) return { hint: 'Looking for you' }
@@ -46,23 +49,27 @@ function check() {
     const out = width * 1.05, level = unit * 1.1
     if (left.x > ls.x - out || right.x < rs.x + out) return { hint: 'Wider' }
     if (Math.abs(left.y - ls.y) > level || Math.abs(right.y - rs.y) > level) return { hint: 'Keep them at shoulder height' }
-    reach.l = Math.min(reach.l ?? 1, left.x)
-    reach.r = Math.max(reach.r ?? 0, right.x)
+    settle('l', left.x, dt)
+    settle('r', right.x, dt)
     return { ok: true, hint: 'Hold it' }
   }
   if (Math.max(left.y, right.y) > top - unit * .9) return { hint: 'Higher' }
-  reach.t = Math.min(reach.t ?? 1, Math.max(0, left.y), Math.max(0, right.y))
+  settle('t', Math.max(0, (left.y + right.y) / 2), dt)
   return { ok: true, hint: 'Hold it' }
 }
 
 export function calibrationFrame(dt) {
   drawMirror()
   if (!tracker.ready || !done) return
-  const { ok, hint } = check()
+  const { ok, hint } = check(dt)
   waited += dt
   held = Math.max(0, held + (ok ? dt : -dt * 2))
   show(STEPS[step].title)
   set($('calib-hint'), hint)
+  const r = readout()
+  set($('calib-note'), r.camera && r.camera < 20
+    ? `Your camera is only managing ${r.camera} pictures a second. Turn on more light for better tracking.`
+    : r.tracking ? `Tracking ${r.tracking} times a second` : '')
   $('calib').classList.toggle('good', !!ok)
   document.querySelectorAll('#calib-steps li').forEach((li, i) => {
     li.dataset.state = i < step ? 'done' : i === step ? 'now' : 'next'
