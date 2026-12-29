@@ -1,14 +1,20 @@
 const mint='#56fff0',pink='#ff699e',gold='#ffe662'
 const clamp=x=>Math.max(0,Math.min(1,x))
 export const titles={
+ tennis:{name:'Rally Tennis',noun:'returns',how:'Short strokes through the ball • aim away from your rival',colors:['#032c48','#058775']},
  dash:{name:'Street Dash',noun:'gates',how:'Shift to lit lanes • bend for bars • reach for stars',colors:['#171a43','#ec6347']},
  rush:{name:'Rhythm Rush',noun:'beats',how:'Slice as rings meet • bend or move low for DUCK',colors:['#180c3b','#6831c9']}
 }
 export function init(g){
- Object.assign(g,{seed:Math.floor(Math.random()*3),chain:0,next:1.47,seq:0,queue:[],sparks:[],paths:{},flash:'',until:0})
+ Object.assign(g,{ai:.5,aim:.5,seed:Math.floor(Math.random()*3),chain:0,next:1.47,seq:0,queue:[],sparks:[],paths:{},flash:'',until:0})
 }
 export function chart(g){
  const n=g.seq++,lane=n%2?1:-1
+ if(g.id==='tennis'){
+  const shot={kind:'RETURN',at:g.next,lane,x:.22+.56*((n*7+g.seed)%9)/8,y:.63+.09*(n%2),from:g.ai}
+  g.next+=Math.max(1.75,2.45-n*.055)
+  return shot
+ }
  if(g.id==='dash'){
   const kind=['STEP','STEP','STAR','DUCK','STEP','STAR'][n%6]
   const side=kind==='DUCK'?0:[-1,0,1][(n*5+Math.floor(n/3)+g.seed)%3]
@@ -36,6 +42,7 @@ export function hits(o,now,hands,paths,body){
 }
 export function advance(g,dt,hands,body){
  const now=g.elapsed=Math.min(30,g.elapsed+dt)
+ if(g.id==='tennis')g.ai+=Math.sign(g.aim-g.ai)*Math.min(Math.abs(g.aim-g.ai),dt*(.33+now*.007))
  while(g.next<29.8&&g.next-now<1.55)g.queue.push(chart(g))
  g.queue=g.queue.filter(o=>{
   const ok=hits(o,now,hands,g.paths,body)
@@ -44,7 +51,14 @@ export function advance(g,dt,hands,body){
   if(ok){
    g.hits++;g.chain++
    const gain=(Math.abs(now-o.at)<.09?15:10)*Math.min(4,1+Math.floor(g.chain/5))
-   g.points+=gain;g.flash='+'+gain
+   let bonus=0
+   if(o.kind==='RETURN'){
+    const [id,p]=Object.entries(hands).find(([k,v])=>crosses(g.paths[k]?.at(-1),v,o))
+    g.aim=p.x>g.paths[id].at(-1).x?.82:.18
+    g.returned={...o,start:now}
+    bonus=Math.abs(g.aim-g.ai)>.36?20:0
+   }
+   g.points+=gain+bonus;g.flash=(bonus?'Winner +':'+')+(gain+bonus)
    g.sparks.push({...o,start:now})
   }else{g.chain=0;g.flash='Miss'}
   return false
@@ -94,6 +108,19 @@ export function paint(c,w,h,g,body={},poster=false){
   const next=g.queue[0]
   if(next)label(next.kind+(next.kind==='DUCK'?'':next.lane===0?' CENTER':next.lane<0?' LEFT':' RIGHT'),.5,.22,22)
  }
+ if(g.id==='tennis'){
+  for(const side of [-1,1])line(.5+side*.31,.25,.5+side*.49,.95,'white',3)
+  line(.1,.48,.9,.48,'#09203d',19);line(.1,.46,.9,.46,'white',4)
+  disc(g.ai||.5,.205,r*.45,gold)
+  line(g.ai||.5,.25,(g.ai||.5)+.08,.28,gold,8)
+  const back=g.returned
+  if(back&&t-back.start<.6){
+   const f=(t-back.start)/.6
+   disc(back.x*(1-f)+g.aim*f,back.y*(1-f)+.25*f-.21*Math.sin(Math.PI*f),r*(.55-.35*f),gold)
+  }
+  if(poster){disc(.39,.37,r*1.3,gold);disc(.65,.34,r*1.5,mint,7);line(.65,.46,.73,.63,mint,8);c.restore();return}
+  label(g.paths.tag?'Marker':'Short swing',.5,.4,16)
+ }
  if(poster){
   for(let j of [-1,1]){
    disc(.5+j*.14,.35,r*1.45,j<0?mint:pink,6)
@@ -107,7 +134,10 @@ export function paint(c,w,h,g,body={},poster=false){
  for(const o of [...g.queue].reverse()){
   const left=o.at-t,z=clamp(1-left/1.55)**2,color=o.lane<0?mint:pink
   const x=.5+(o.x-.5)*z,y=.32+(o.y-.32)*z
-  if(o.kind==='STEP'||o.kind==='STAR'){
+  if(o.kind==='RETURN'){
+   disc(o.x,o.y,r,'#ffffffaa',3)
+   disc(o.from*(1-z)+o.x*z,.27*(1-z)+o.y*z-.12*Math.sin(z*6.28),r*(.27+.31*z),gold)
+  }else if(o.kind==='STEP'||o.kind==='STAR'){
    disc(x,y,r*(.2+z),gold,5)
    label(o.kind==='STAR'?'★':'◎',x,y+.02,16+24*z,gold)
   }else if(o.kind==='DUCK'){
@@ -121,7 +151,13 @@ export function paint(c,w,h,g,body={},poster=false){
  if(g.id!=='dash')for(const [id,path] of Object.entries(g.paths)){
   const color=id==='16'?pink:mint
   path.forEach((p,i)=>{if(i)line(path[i-1].x,path[i-1].y,p.x,p.y,color,i*1.6)})
-  const p=path.at(-1);disc(p.x,p.y,13,color);disc(p.x,p.y,6,dark)
+  const p=path.at(-1)
+  if(g.id==='tennis'){
+   disc(p.x,p.y,r*.9,color,5)
+   const a=p.angle??-1.2
+   line(p.x,p.y,p.x-Math.cos(a)*r*1.6/w,p.y-Math.sin(a)*r*1.6/h,color,7)
+  }
+  disc(p.x,p.y,13,color);disc(p.x,p.y,6,dark)
  }
  for(const s of g.sparks){
   const age=(t-s.start)/.44

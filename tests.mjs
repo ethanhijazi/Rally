@@ -37,3 +37,15 @@ for(const o of gates){
  assert(hits(o,o.at,{}, {},{lane:o.lane,duck:true,reach:true}))
  assert(!hits(o,o.at,{}, {},{lane:9,duck:false,reach:false}))
 }
+import {locate} from './Rally/dist/js/paddle.js'
+const pixels=new Uint8Array(100*100*4)
+function dot(x,y,i){for(let j=-5;j<=5;j++)for(let k=-5;k<=5;k++)pixels[((y+j)*100+x+k)*4+i]=255}
+dot(30,20,0);dot(20,38,1);assert(!locate(pixels,100,100))
+dot(40,38,2)
+const marker=locate(pixels,100,100)
+assert.equal(marker.x,.7);assert.equal(marker.angle,-Math.PI/2)
+g=game('tennis')
+g.seed=0
+advance(g,.1,{mouse:{x:.12,y:.63}},{})
+advance(g,1.37,{mouse:{x:.35,y:.63}},{})
+assert.equal(g.hits,1);assert.equal(g.aim,.82)

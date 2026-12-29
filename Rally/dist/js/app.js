@@ -1,3 +1,5 @@
+import {feed,toScreen} from './tracking.js'
+import {paddle} from './paddle.js'
 import {body} from './body.js'
 // Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
 import { tracker, startCamera, stopCamera, updatePose, readHands, readout, listCameras, currentCamera, chooseCamera } from './tracking.js'
@@ -149,6 +151,11 @@ function frame(t) {
     text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck?"duck":tracker.body.reach?"reach":"neutral"} · ${r.setup}` : 'Camera off')
   }
   const hands = tracker.ready ? readHands() : manualHand(dt)
+  if($("tag").checked&&tracker.ready&&(screen==="lobby"||game.id==="tennis")){
+    const marker=paddle(feed,t)
+    text($("signal"),marker?"Locked · "+Math.round(marker.angle*180/Math.PI)+"°":"Face dots forward · wrist fallback")
+    if(marker&&game.id==="tennis"&&screen!=="lobby"){for(const k in hands)delete hands[k];hands.tag={...toScreen(marker),angle:marker.angle}}
+  }else text($("signal"),"")
   if(!tracker.ready)tracker.body={valid:true,duck:mouse.y>.71,reach:mouse.y<.3,lane:mouse.x<.35?-1:mouse.x>.65?1:0}
   const present = game.id==="dash" && screen!=="lobby" ? tracker.body.valid : Object.keys(hands).length > 0
   seen = present ? seen + dt : 0
