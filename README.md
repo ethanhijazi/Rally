@@ -11,9 +11,23 @@ With camera on, clear arm space and stand centered through the countdown with hi
 - Rally Tennis • Use small horizontal strokes through the landing ring. Aim opposite the rival for a bonus. Either wrist works.
 - Juice Jump and Box Hero • Swipe through fruit or cover shots as rings close.
 
+## First Serve • Device playtest
+
+1. On the Mac, use the loopback server above. Enter full screen from the browser View menu. Try Practice → Rally Tennis with the pointer first. Press Escape to pause. Leave enough space for a small relaxed movement in either direction.
+2. In Setup, choose Gentle and optionally one-hand assist for seated play. Choose Turn on camera and allow video only. Pick a camera in the setup screen if the browser lists more than one. Return with Camera setup to switch again. The chosen device ID and label may be remembered in this browser.
+3. Start empty-handed. Open your arms and lift your hands only as far as comfortable, or show one wrist in assist mode. Follow the two rings from left to right. Hold the mint dot inside each for half a second. Your left should be screen left. If the rings feel far apart, skip setup, select Short or Compact and try again. Check for stable wrist visibility and increasing frame rate. Visibility is a model estimate, not a measure of positional accuracy.
+4. Try a slow left and right stroke through the landing ring. Compare wrist and optional printed marker input. Cover one dot and check for Wrist mode, then uncover and look for Marker locked. Step out of view without the prop to check pause and countdown recovery. Try Rhythm Rush for sound timing and a two-person Night for handoffs. End with Turn off camera and confirm the browser camera indicator clears.
+5. Optional local troubleshooting via Setup → Playtest data → Save numbers. The JSON contains available camera and worker rates per second, frame age, processing cost and delay in ms, skipped and stale frame counts, strongest wrist visibility percent and last completed round totals. Camera numbers require a live camera. T shows whether age starts at capture or callback. These values exclude display lag. The file stays on your device.
+
+### iPhone and iPad
+
+Mac localhost only serves the Mac. For standalone Safari testing, use a trusted local server on the phone or tablet that serves the copied Rally/dist folder on that device’s own localhost with JavaScript modules and WASM support. Open its loopback URL in Safari, try touch first, then grant camera permission and check both orientations. A plain HTTP address on the Mac’s LAN is unsuitable for camera access. No mobile server or certificate is included.
+
+For an optional Mac camera source, try Continuity Camera with a compatible locked, mounted iPhone near the display. Enable Wi-Fi, Bluetooth and Continuity Camera and use the same Apple Account with two-factor authentication. Select it only if it appears in the browser camera list. Disable Center Stage if available. This path runs the game on the Mac. Physical device and Safari compatibility remain unverified.
+
 ## Optional paddle experiment
 
-Print Rally/dist/paddle.svg in color at actual size. Attach flat to a soft paddle. Keep clear of people and furniture. Enable Paddle lab and face all dots toward the camera, red up. Check for Locked and near −90° in the lobby. Move closer if dots are too small. Use camera setup again to adjust reach. The three color centers estimate position and in-plane angle only. Angle rotates the graphic, stroke direction controls aim. Missing dots revert to wrist input. Similar colors, low light, blur and edge-on rotation can break detection. No markerless paddle support.
+Open Setup → Print marker or open Rally/dist/print.html. Print in color at actual size and check that the bar measures 50 mm. Attach flat to a soft paddle. Keep clear of people and furniture. Enable Paddle lab and face all dots toward the camera, red up. Check for Locked and near −90° in the lobby. Move closer if dots are too small. Use camera setup again to adjust reach. The three color centers estimate position and in-plane angle only. Angle rotates the graphic, stroke direction controls aim. Missing dots revert to wrist input. Similar colors, low light, blur and edge-on rotation can break detection. No markerless paddle support.
 
 Scores, completed round minutes and daily hits are browser-local per profile. Minutes include manual play and do not measure exercise. No frames or poses are saved. Use the same localhost port to retain scores.
 

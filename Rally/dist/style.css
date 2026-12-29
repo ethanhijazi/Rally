@@ -313,3 +313,10 @@ summary{cursor:pointer}
  #calib .coach .actions{order:-1}
  #calib .coach .button{font-size:15px}
 }
+@media(max-width:760px) and (orientation:landscape){
+ #calib{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #calib .coach{justify-content:flex-start;gap:6px;padding:10px}
+ #calib .coach h2,#calib-hint{font-size:19px}
+ #calib .coach .actions{order:-1}
+ #calib .coach .button{font-size:14px;padding:6px}
+}

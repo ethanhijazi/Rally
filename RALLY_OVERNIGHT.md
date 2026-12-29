@@ -29,3 +29,4 @@ Completed • Guide Lantern Drift with precision holds and verify Rally Night. N
 Baseline aa99609362768a1db845bd47558faf27254dd668 on dev/rally-overnight. Working locally on dev/first-serve.
 Completed • Separate marker islands and measure tennis aim in time. Next • Add guided reach check and private numeric download.
 Completed • Guide mirrored reach and release camera resources on stop. Next • Run the high density and focus checks and verify final device instructions.
+Completed • Keep setup visible on small screens and document device playtests. Next • Use the First Serve checklist in README.md on physical hardware before tuning more thresholds.

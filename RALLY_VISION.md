@@ -52,3 +52,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Guide mirrored reach and release camera resources on stop
 A skippable hold exercise checks both sides, with actual wrist visibility and frame age. Explicit local export allows only timing, counts and scores. Stop clears preview pixels and releases the worker. Browser exercised camera restart, assisted calibration, local download, printed SVG in a synthetic stream, loss to wrist mode and all existing rounds. Visual review found a backing pixel mismatch in the exercise. Switched to CSS units with a new 2x pixel check pending full rerun.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Keep setup visible on small screens and document device playtests
+Inspected all six active courts, lobby and portrait calibration. Chromium passed a 2x ring pixel assertion, keyboard focus, 568 by 320 landscape preview, denial, camera cleanup, wrist fallback, JSON download, full Cup, solo and party replay, daily practice, storage isolation and external request checks. Full CPU blank-frame median 40.3 ms locally. Printed size, physical movement, actual sound sync, Mac Safari, iOS and Continuity Camera need real devices.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
