@@ -47,7 +47,7 @@ export function init(g) {
 }
 export function chart(g) {
   const n = g.seq++,
-    lane = n % 2 ? 1 : -1
+    lane = (n + (g.fixed?g.seed:0)) % 2 ? 1 : -1
   if (g.id === 'tennis') {
     const shot = {
       kind: 'RETURN',
@@ -63,7 +63,7 @@ export function chart(g) {
   if (g.id === 'dash') {
     const kind = ['STEP', 'STEP', 'STAR', 'DUCK', 'STEP', 'STAR'][n % 6]
     // Pass through center before asking for a reversal.
-    const side = [1, 0, -1, 0, 1, 0, -1, 0, 1, 0, -1, 0][n % 12] * (g.seed === 0 ? -1 : 1)
+    const side = [1, 0, -1, 0, 1, 0, -1, 0, 1, 0, -1, 0][n % 12] * (g.seed % 2 === 0 ? -1 : 1)
     const gate = { at: g.next, lane: side, x: 0.5 + side * 0.26, y: 0.79, kind }
     g.next += Math.max(g.gentle ? 1.34 : 1.12, 1.75 - 0.032 * n)
     return gate
@@ -77,7 +77,7 @@ export function chart(g) {
     kind: duck ? 'DUCK' : 'SLICE',
   }
   g.next +=
-    g.chain >= (g.gentle ? 9 : 5) && !duck && n % 8 !== 3 && (!g.gentle || n % 4 === 1) && n % 8 !== 5
+    (g.fixed ? n>=8 : g.chain >= (g.gentle ? 9 : 5)) && !duck && n % 8 !== 3 && (!g.gentle || n % 4 === 1) && n % 8 !== 5
       ? 0.5
       : 1
   return o
@@ -115,11 +115,11 @@ export function advance(g, dt, hands, body) {
   if (g.id === 'dash') g.run += dt * (8 + 0.22 * now)
   while (g.next < 29.8 && g.next - now < 1.55) {
     const cue = chart(g)
-    cue.window = g.gentle || g.chain < 3 ? 0.225 : 0.175
+    cue.window = g.gentle || (g.fixed?g.seq<4:g.chain < 3) ? 0.225 : 0.175
     if (g.id === 'tennis') cue.from = g.ai
     g.queue.push(cue)
     // Pair later beats only when both hands are tracked.
-    if (cue.kind === 'SLICE' && g.seq % 8 === 4 && g.chain >= 2 && hands[15] && hands[16]) {
+    if (!g.fixed && cue.kind === 'SLICE' && g.seq % 8 === 4 && g.chain >= 2 && hands[15] && hands[16]) {
       g.queue.push({ ...cue, x: 1 - cue.x, lane: -cue.lane })
     }
   }
@@ -167,6 +167,7 @@ export function advance(g, dt, hands, body) {
         (gain + bonus)
       g.sparks.push({ ...o, start: now })
     } else {
+      g.missed=now
       g.chain = 0
       g.flash = o.kind === 'SLICE' ? 'LATE' : o.kind === 'RETURN' ? 'OUT' : 'MISSED'
     }

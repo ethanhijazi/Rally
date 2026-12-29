@@ -14,9 +14,10 @@ const canvas = document.getElementById('arena'), c = canvas.getContext('2d')
 export const game = { id: null, elapsed: 0, points: 0, hits: 0, shots: 0 }
 let targets = [], bits = [], pops = [], next = 0, prev = {}, trails = {}
 
-export function newGame(id) {
+export function newGame(id,plan={}) {
   Object.assign(game, { id, elapsed: 0, points: 0, hits: 0, shots: 0, chain:0, longest:0, returned:null })
   if(titles[id])init(game)
+  Object.assign(game,{fixed:false,draw:Math.random,missed:null},plan)
   targets = []; bits = []; pops = []; next = 0
   forgetHands()
 }
@@ -47,13 +48,13 @@ export function gameFrame(dt, hands) {
   }
   game.elapsed = Math.min(LENGTH, game.elapsed + dt)
   const now = game.elapsed
-  if (dt && now >= next && now < (box ? 28.7 : 27.7)) {
+  if (dt && now >= next && next < (box ? 28.7 : 27.7)) {
     targets.push({
-      x: .21 + Math.random() * .58, y: .27 + Math.random() * .46, start: now,
-      dir: Math.random() < .5 ? -1 : 1, kind: art.KINDS[Math.random() * art.KINDS.length | 0],
+      x: .21 + game.draw() * .58, y: .27 + game.draw() * .46, start: next,
+      dir: game.draw() < .5 ? -1 : 1, kind: art.KINDS[game.draw() * art.KINDS.length | 0],
     })
     game.shots++
-    next = now + (box ? 1.52 : .8) - now * .006
+    next += (box ? 1.52 : .8) - next * .006
   }
 
   art.scene(c, GAMES[game.id].scene, w, h)
@@ -88,6 +89,7 @@ export function gameFrame(dt, hands) {
       return false
     }
     if (f < 1.04) return true
+    game.missed=now
     game.chain=0
     if (box) pops.push({ x, y, t: now, text: 'Goal', miss: true })
     return false

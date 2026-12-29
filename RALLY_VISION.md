@@ -26,3 +26,9 @@ Remaining playtest • Start with Gentle on a Mac. Try one House Cup with a came
 ## Enable seated one-hand play and validate the camera lifecycle
 Support directional wrist controls and a short one-hand setup. Fit the entire camera image in calibration. Discard stale marker frames and keep swipe paths across repeated audio timestamps. Synthetic stream and landmark tests confirmed setup, loss, reacquisition, manual fallback and stream release.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+
+# Rally Night
+The Afterglow screen review at 1280 × 760 showed a strong six-tile lobby with no sign of whose turn comes next. Keep that grid. Give shared matches an explicit ready screen and a dedicated results board. No simultaneous tracking. The old fruit and keeper scheduler consumed the same random stream as particles and drifted with frame time. Adaptive rush note density would give different players different charts. Fix both before comparing people.
+## Isolate seeded challenges from frame cadence and particle randomness
+Use equal-weight accuracy and tie-aware ranks. Simulated 2, 3 and 4 player rotations, rejected duplicate names and compared charts across streaks.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

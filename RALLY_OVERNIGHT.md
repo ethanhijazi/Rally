@@ -16,3 +16,7 @@ Completed • Focus the match HUD and make lost tracking recoverable. Next • R
 Completed • Give each court distinctive movement and fair contact windows. Next • House Cup and responsive home screen.
 Completed • Launch House Cup and add local browser regression coverage. Next • Comfort checks and camera recovery tests.
 Completed • Enable seated one-hand play and validate the camera lifecycle. Next • Verify remote tree and run the physical morning playtest described in RALLY_VISION.md.
+
+## Rally Night
+Baseline 59a4bddeb124425ba983d84f1392aa9c36ebd278 on dev/rally-overnight. Local work on dev/night. Local-only sprint. Next • isolate match randomness, implement turn handoffs and test seeded parity.
+Completed • Isolate seeded challenges from frame cadence and particle randomness. Next • Party setup, turn prompts and podium.
