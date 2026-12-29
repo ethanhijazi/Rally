@@ -8,13 +8,73 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<dialog id="lesson" aria-labelledby="learn">
+  <div class="eyebrow">Practice • 10 seconds</div>
+  <h2 id="learn">Try a move</h2>
+  <div class="pair">
+    <label>Game<select id="drill-game"></select></label>
+    <label>Section<select id="part"><option value="4">Opening</option><option value="14">Middle</option><option value="24">Finale</option></select></label>
+  </div>
+  <p id="lesson-tip"></p>
+  <p>Repeat the same targets. Practice scores stay out of your records.</p>
+  <button class="button" id="practice-start">Start practice</button>
+  <form method="dialog"><button class="button quiet">Back</button></form>
+</dialog>
+<dialog id="night" aria-labelledby="night-title">
+  <div class="eyebrow">Rally Night  /  Pass &amp; play</div>
+  <h2 id="night-title">Who's playing?</h2>
+  <form id="lineup" autocomplete="off">
+    <div class="pair">
+      <label>Players<select id="count"><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Event<select id="event"><option value="cup">House Cup</option></select></label>
+    </div>
+    <div id="players" class="pair"></div>
+    <p id="rules"></p>
+    <p id="invalid" role="alert"></p>
+    <button class="button">Set lineup</button>
+  </form>
+  <div id="handoff" hidden>
+    <p id="turn-info"></p>
+    <ol id="ladder"></ol>
+    <p id="turn-tip"></p>
+    <button id="start-turn" class="button">Ready</button>
+  </div>
+  <button id="leave" class="button quiet">All games</button>
+</dialog>
 
 <section id="lobby">
   <header>
     <h1>Rally</h1>
-    <p>Games you play by moving</p>
+    <button id="party" class="button" data-hold>Rally Night</button>
+    <label>Player <select id="profile"><option>Sky</option><option>Nova</option><option>Sol</option><option>Mint</option></select></label>
+    <button class="button quiet" id="mute" aria-pressed="true">Sound on</button>
+    <button class="button quiet" id="options" aria-expanded="false" aria-controls="settings">Setup</button>
   </header>
+  <div id="settings" hidden>
+    <label>Movement <select id="effort"><option>Gentle</option><option>Standard</option></select></label>
+    <label>Hand travel <select id="range"><option value="1">Calibrated</option><option value="1.25">Short</option><option value="1.55">Compact</option></select></label>
+    <label><input id="tv" type="checkbox"> TV view</label><p id="tv-tip" hidden>Center the camera near the display. Clear arm space and floor, and keep other players out of frame. Use Gentle or one-hand assist for smaller movements. TV view enlarges cues on this screen.</p>
+    <label><input type="checkbox" id="assist"> One-hand assist</label>
+    <label><input type="checkbox" id="calm"> Calm visuals</label>
+    <button class="button quiet" id="stats">Stats</button>
+    <details class="export"><summary>Playtest data</summary>
+    <p>Save a local JSON file with current camera rates and timing if active, plus points, hits and attempts from the last completed round. No names or images.</p>
+    <button id="export" class="button quiet">Save numbers</button></details>
+    <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="print.html" rel="noopener" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
+  </div>
+  <nav class="training"><button id="glow" data-hold class="button quiet">✦ Lantern Drift<span id="glow-best"></span></button><button id="practice" class="button quiet">Practice</button><button id="today" class="button quiet"></button><span id="medals"></span></nav>
   <div class="court">
+    <button id="cup" data-hold>
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+       <g transform="rotate(-10 120 75)" stroke="#151339" stroke-width="7" stroke-linejoin="round">
+        <path fill="#ffbb31" d="M90 32H50Q50 92 108 83H132Q190 92 190 32H150V49H170Q165 69 134 65H106Q75 69 70 49H90Z"/>
+        <path fill="#fff380" d="M77 18H163Q163 88 131 94V111H151V126H89V111H109V94Q77 88 77 18Z"/>
+        <path fill="#ff924e" stroke-width="3" d="M120 32L127 46 143 48 131 59 134 74 120 67 106 74 109 59 97 48 113 46Z"/>
+       </g>
+      </svg>
+      <span id="cup-best" class="best"></span><span class="name">House Cup</span>
+      <span class="how">All five games • 100 per round</span>
+    </button>
     <button data-game="juice" data-hold>
       <canvas id="poster-juice"></canvas>
       <span class="name">Juice Jump</span>
@@ -30,18 +90,20 @@
     <canvas id="mini" class="with-camera"></canvas>
     <div>
       <p id="status" role="status"></p>
-      <p class="note no-camera">Turn on the camera, or pick a game and use a mouse or touch. Video never leaves this device.</p>
+      <p class="note no-camera">Mouse, touch or arrows • Move low to duck, high to reach. Local video only. No mic or recording.</p>
       <p class="note with-camera">Hold it over a game until the ring closes</p>
     </div>
     <button id="recalibrate" class="button quiet with-camera" data-hold>Camera setup</button>
     <button id="camera" class="button"><span class="no-camera">Turn on camera</span><span class="with-camera">Turn off camera</span></button>
   </footer>
+  <p id="daily" aria-live="polite"></p>
 </section>
 
 <section id="calib" hidden>
   <canvas id="mirror"></canvas>
   <div class="coach">
-    <h2 id="calib-title"></h2>
+    <p>Clear arm space. Center yourself with hips visible, or use one-hand assist seated. No jumping.</p>
+    <h2 aria-live="polite" id="calib-title"></h2>
     <p id="calib-hint" role="status"></p>
     <ol id="calib-steps">
       <li>Find your spot</li>
@@ -49,9 +111,10 @@
       <li>Hands up</li>
     </ol>
     <p id="calib-note" class="note"></p>
+    <p id="quality"></p>
     <label class="field">Camera <select id="camera-list"></select></label>
     <details>
-      <summary>Use an iPhone as the camera</summary>
+      <summary>Mac only • Try Continuity Camera if available</summary>
       <ol>
         <li>Sign in to the same Apple Account on the iPhone and Mac, with Wi-Fi and Bluetooth on for both</li>
         <li>Lock the iPhone and stand it sideways next to the screen, back cameras facing you</li>
@@ -61,22 +124,23 @@
     </details>
     <div class="actions">
       <button id="calib-skip" class="button quiet">Skip setup</button>
-      <button id="calib-cancel" class="button quiet">Cancel</button>
+      <button id="calib-cancel" class="button quiet">Stop camera</button>
     </div>
   </div>
 </section>
 
 <section id="stage" hidden>
-  <canvas id="arena"></canvas>
+  <span hidden id="input-source"></span><canvas id="arena"></canvas><div id="progress"></div><span id="brand"></span>
   <div class="board">
     <div><span id="points">0</span><small>points</small></div>
     <div><span id="time">30</span><small>seconds</small></div>
   </div>
   <button id="pause" class="button" data-hold>Pause</button>
-  <div id="banner" role="status"><strong id="banner-big"></strong><span id="banner-small"></span></div>
-  <div id="panel">
-    <h2 id="panel-title"></h2>
-    <p id="panel-note"></p>
+  <div id="banner" role="status"><b id="round-name"></b><strong id="banner-big"></strong><span id="banner-small"></span><small id="ready"></small><button id="manual" class="button" hidden>Stop camera and continue</button></div>
+  <div id="panel" role="status">
+    <b id="result-name"></b><h2 id="panel-title"></h2>
+    <p id="panel-note"></p><div id="marks" hidden></div>
+    <button id="retry-part" class="button quiet" hidden>Practice last miss</button>
     <div class="actions">
       <button id="primary" class="button" data-hold></button>
       <button id="quit" class="button quiet" data-hold>All games</button>
