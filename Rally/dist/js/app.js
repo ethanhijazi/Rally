@@ -22,8 +22,6 @@ function go(to) {
   if(to!=="play")music.pause()
   else if(game.id==="rush"){denied=false;music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
   document.body.dataset.screen = to
-  if(to!=="play")music.pause()
-  else if(game.id==="rush"){denied=false;music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
   $('lobby').hidden = to !== 'lobby'
   $('calib').hidden = to !== 'calib'
   $('stage').hidden = to === 'lobby' || to === 'calib'
@@ -134,7 +132,7 @@ onresize = () => { if (screen === 'lobby') posters() }
 onpagehide = () => stopCamera()
 function manualHand(dt) {
   for (const [key, axis, d] of [['Left', 'x', -1], ['Right', 'x', 1], ['Up', 'y', -1], ['Down', 'y', 1]])
-    if (keys.has('Arrow' + key)) mouse[axis] = Math.max(0, Math.min(1, mouse[axis] + dt * d * .85))
+    if (keys.has('Arrow' + key)) mouse[axis] = Math.max(0, Math.min(1, mouse[axis] + dt * d * (game.id==="rush"?1.35:.85)))
   return { mouse }
 }
 
@@ -152,7 +150,7 @@ function frame(t) {
   }
   const hands = tracker.ready ? readHands() : manualHand(dt)
   if(!tracker.ready)tracker.body={valid:true,duck:mouse.y>.71,reach:mouse.y<.3,lane:mouse.x<.35?-1:mouse.x>.65?1:0}
-  const present = Object.keys(hands).length > 0
+  const present = game.id==="dash" && screen!=="lobby" ? tracker.body.valid : Object.keys(hands).length > 0
   seen = present ? seen + dt : 0
   missing = present ? 0 : missing + dt
 
@@ -168,7 +166,7 @@ function frame(t) {
   if (screen === 'play' && missing > .7) go('lost')
   if (screen === 'lost') {
     text($('banner-big'), 'Come back into view')
-    text($('banner-small'), 'The clock is stopped until the camera sees your hands')
+    text($('banner-small'), 'The clock is stopped until the camera sees you again')
     if (seen > .6) countdown()
   }
   if (!$('stage').hidden) {

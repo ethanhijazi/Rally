@@ -30,3 +30,10 @@ advance(g,.01,{mouse:{x:.1,y:.6}},{})
 assert.equal(g.hits,1)
 assert(hits({kind:'DUCK',at:2},2,{}, {},{duck:true}))
 assert(Math.abs(g.queue[0].at-2.47)<1e-6)
+g=game('dash')
+const gates=Array.from({length:15},()=>chart(g))
+assert(gates[14].at-gates[13].at<gates[1].at-gates[0].at)
+for(const o of gates){
+ assert(hits(o,o.at,{}, {},{lane:o.lane,duck:true,reach:true}))
+ assert(!hits(o,o.at,{}, {},{lane:9,duck:false,reach:false}))
+}

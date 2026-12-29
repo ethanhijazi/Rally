@@ -1,13 +1,21 @@
 const mint='#56fff0',pink='#ff699e',gold='#ffe662'
 const clamp=x=>Math.max(0,Math.min(1,x))
 export const titles={
+ dash:{name:'Street Dash',noun:'gates',how:'Shift to lit lanes • bend for bars • reach for stars',colors:['#171a43','#ec6347']},
  rush:{name:'Rhythm Rush',noun:'beats',how:'Slice as rings meet • bend or move low for DUCK',colors:['#180c3b','#6831c9']}
 }
 export function init(g){
- Object.assign(g,{chain:0,next:1.47,seq:0,queue:[],sparks:[],paths:{},flash:'',until:0})
+ Object.assign(g,{seed:Math.floor(Math.random()*3),chain:0,next:1.47,seq:0,queue:[],sparks:[],paths:{},flash:'',until:0})
 }
 export function chart(g){
  const n=g.seq++,lane=n%2?1:-1
+ if(g.id==='dash'){
+  const kind=['STEP','STEP','STAR','DUCK','STEP','STAR'][n%6]
+  const side=kind==='DUCK'?0:[-1,0,1][(n*5+Math.floor(n/3)+g.seed)%3]
+  const gate={at:g.next,lane:side,x:.5+side*.26,y:.79,kind}
+  g.next+=1.75-.025*n
+  return gate
+ }
  const duck=n%8===6
  const o={at:g.next,lane,x:duck?.5:.5+lane*.21,y:duck?.7:.42+.18*(n%3===0),kind:duck?'DUCK':'SLICE'}
  g.next+=g.chain>=6&&!duck&&n%8!==5?.5:1
@@ -22,6 +30,7 @@ function crosses(a,b,o){
 }
 export function hits(o,now,hands,paths,body){
  if(Math.abs(now-o.at)>.19)return false
+ if(o.kind==='STEP'||o.kind==='STAR')return body.lane===o.lane&&(o.kind==='STEP'||body.reach)
  if(o.kind==='DUCK')return body.duck
  return Object.entries(hands).some(([id,p])=>crosses(paths[id]?.at(-1),p,o))
 }
@@ -67,6 +76,24 @@ export function paint(c,w,h,g,body={},poster=false){
   const z=((i+t*3)%12/12)**2
   line(0,.32+.68*z,1,.32+.68*z,'#ffffff36',1+z*2)
  }
+ if(g.id==='dash'){
+  for(let i=0;i<24;i++){
+   const x=i/23,y=.13+.17*Math.abs(Math.sin(i*31))
+   c.fillStyle='#191438';c.fillRect(x*w,y*h,w/22,h*(.33-y))
+   line(x,y+.02,x+.02,y+.02,gold)
+  }
+  for(let i of [-1,1])line(.5,.32,.5+i*.19,1,'white',3)
+  const px=.5+(body.lane||0)*.26,py=poster?.39:body.duck?.81:.72
+  disc(px,py,r*.42,mint)
+  line(px,py,px,py+.065,mint,11)
+  for(let j of [-1,1]){
+   line(px,py+.04,px+j*.06,py+(body.reach?-.06:.08),mint,7)
+   line(px,py+.065,px+j*.04,py+.112+j*.014*Math.sin(t*15),mint,7)
+  }
+  if(poster){label('★',.7,.29,40,gold);c.restore();return}
+  const next=g.queue[0]
+  if(next)label(next.kind+(next.kind==='DUCK'?'':next.lane===0?' CENTER':next.lane<0?' LEFT':' RIGHT'),.5,.22,22)
+ }
  if(poster){
   for(let j of [-1,1]){
    disc(.5+j*.14,.35,r*1.45,j<0?mint:pink,6)
@@ -80,7 +107,10 @@ export function paint(c,w,h,g,body={},poster=false){
  for(const o of [...g.queue].reverse()){
   const left=o.at-t,z=clamp(1-left/1.55)**2,color=o.lane<0?mint:pink
   const x=.5+(o.x-.5)*z,y=.32+(o.y-.32)*z
-  if(o.kind==='DUCK'){
+  if(o.kind==='STEP'||o.kind==='STAR'){
+   disc(x,y,r*(.2+z),gold,5)
+   label(o.kind==='STAR'?'★':'◎',x,y+.02,16+24*z,gold)
+  }else if(o.kind==='DUCK'){
    line(.05,.3+.25*z,.95,.3+.25*z,gold,8+25*z);label('DUCK',.5,.29+.25*z,23,dark)
   }else{
    disc(o.x,o.y,r,'#ffffff88',3)
@@ -88,7 +118,7 @@ export function paint(c,w,h,g,body={},poster=false){
    line(x-.035*z,y+.045*z,x+.035*z,y-.045*z,color,6)
   }
  }
- for(const [id,path] of Object.entries(g.paths)){
+ if(g.id!=='dash')for(const [id,path] of Object.entries(g.paths)){
   const color=id==='16'?pink:mint
   path.forEach((p,i)=>{if(i)line(path[i-1].x,path[i-1].y,p.x,p.y,color,i*1.6)})
   const p=path.at(-1);disc(p.x,p.y,13,color);disc(p.x,p.y,6,dark)
