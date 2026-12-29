@@ -186,3 +186,57 @@ footer>div{min-width:180px}
 #panel .quiet{background:#ffffff18}
 @media(max-width:850px){#brand{display:none}.board div{padding:9px}.board small{font-size:13px}#banner{padding:22px}}
 @media(max-height:510px){#banner,#panel{padding:12px}#banner strong,#panel h2{font-size:42px}#panel p{margin:10px}#panel .button{min-height:48px}}
+/* Six playable tiles, controls tucked into setup */
+#lobby{background:radial-gradient(ellipse at 10% -20%,#284182,#101538 60%,#090d25)}
+h1:after{content:"  ///";font-size:.7em;letter-spacing:-.05em;color:#58ede3}
+#settings{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:14px 20px;background:#ffffff0f;border-radius:20px;font-size:16px}
+#settings select{background:#304971;color:#fff;padding:8px;font:inherit;border-radius:10px}
+#settings .kit{max-width:100%;margin-left:auto}
+#daily{color:#c8d4ec;font-size:15px}
+header .quiet,#settings .quiet{background:#ffffff14}
+header .quiet[aria-expanded=true]{background:var(--ball);color:var(--ink)}
+.court{grid-template-columns:repeat(3,minmax(0,1fr));min-height:420px}
+.court [data-game]:nth-child(n){grid-column:auto}
+#cup{position:relative;overflow:hidden;border-radius:19px;isolation:isolate;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:16px;gap:4px;background:repeating-conic-gradient(from 0deg at 50% 35%,#ffffff16 0deg 10deg,transparent 10deg 20deg),linear-gradient(#ff6b53,#c33465 63%,#411a4c)}
+#cup::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 40%,#210f38ef);z-index:-1}
+#cup svg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);height:63%;z-index:-1}
+#cup:after{content:'';position:absolute;bottom:0;left:0;height:16px;background:var(--ball);width:calc(100% * var(--p,0))}
+#cup:hover .name,#cup.holding .name{color:var(--ball)}
+#marks{display:flex;flex-wrap:wrap;gap:6px;margin:0 auto 22px;justify-content:center}
+#marks span{padding:5px 9px;background:#ffffff15;border-radius:9px;font-size:16px}
+#panel .actions{display:grid;grid-template-columns:1.45fr 1fr}
+#panel .button{white-space:normal;line-height:1.15}
+#panel .actions button{font-size:clamp(16px,1.7vw,27px)}
+#lobby .how{font-size:clamp(15px,1.22vw,22px);text-shadow:0 1px 5px #111}
+#lobby .name{text-shadow:0 1px 8px #0008}
+@media(max-width:960px){
+ .court{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(180px,1fr));min-height:564px}
+ #cup,.court [data-game]:nth-child(n){padding:12px}
+ #lobby .name{font-size:clamp(21px,3vw,30px)}
+ #lobby .how{font-size:14px}
+}
+@media(max-width:560px){
+ header{gap:6px}header select{max-width:77px}header label{font-size:0}header select{font-size:14px}
+ #lobby{padding:10px;gap:10px}.court{gap:8px}
+ .best{font-size:12px;top:5px;right:6px;padding:3px 7px}
+ #cup,.court [data-game]:nth-child(n){padding:9px}
+ .court [data-game]::before{background:linear-gradient(transparent 25%,#071429fa 82%)}
+ #lobby .how{line-height:1.12}
+ #daily{font-size:14px}footer{padding:0}
+ #panel .actions{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.calm) .court button{animation:tilein .32s ease-out both}
+ body:not(.calm) .court button:nth-child(n+4){animation-delay:.07s}
+ body:not(.calm) #cup:hover svg{animation:float 1.8s ease-in-out infinite}
+ @keyframes tilein{from{opacity:0;translate:0 12px}}
+ @keyframes float{50%{translate:0 -6px;rotate:5deg}}
+}
+.calm *{animation:none!important;transition:none!important}
+@media(max-width:380px){
+ h1{font-size:24px}h1:after{display:none}
+ .court{grid-template-rows:repeat(3,212px);min-height:652px}
+ #lobby .name{font-size:20px}
+ #cup svg{height:51%;top:29%}
+ header .button,header select{font-size:14px;padding:4px 6px}
+}

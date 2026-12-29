@@ -1,3 +1,5 @@
+import { route, stage, accuracy } from './cup.js'
+let cup = null
 import { unlock, impact } from './impact.js'
 document.addEventListener('pointerdown', unlock)
 document.addEventListener('keydown', unlock)
@@ -45,9 +47,16 @@ $('mute').onclick = () => {
 
 function go(to) {
   screen = to
+  if (to === 'lobby') cup = null
+  if (to !== 'end') $('marks').hidden = true
   $('manual').hidden = to !== 'lost'
   if (game.id) {
-    for (const id of ['brand', 'round-name', 'result-name']) text($(id), GAMES[game.id].name)
+    for (const id of ['brand', 'round-name', 'result-name'])
+      text(
+        $(id),
+        (cup ? 'Cup ' + Math.min(5, cup.marks.length + (to === 'end' ? 0 : 1)) + '/5 · ' : '') +
+          GAMES[game.id].name,
+      )
   }
   if (to !== 'play') music.pause()
   else if (game.id === 'rush') {
@@ -79,6 +88,17 @@ for (const [id, entry] of Object.entries(GAMES))
     el.innerHTML = `<canvas></canvas><span class="name">${entry.name}</span><span class="how">${entry.how}</span>`
     document.querySelector('.court').prepend(el)
   }
+document.querySelector('.court').prepend($('cup'))
+$('options').onclick = () => {
+  $('settings').hidden = !$('settings').hidden
+  $('options').setAttribute('aria-expanded', String(!$('settings').hidden))
+  posters()
+}
+$('calm').onchange = () => document.body.classList.toggle('calm', $('calm').checked)
+$('cup').onclick = () => {
+  cup = { marks: [], total: 0, next: route[0] }
+  play(cup.next)
+}
 function posters() {
   records()
   document
@@ -193,8 +213,11 @@ function records(round) {
     data = JSON.parse(localStorage.getItem(key)) || {}
   } catch {}
   let saved = true
+  const oldBest = data.best?.[round?.id] || 0
+  const lastCup = data.cup || 0
   if (round) {
     data = result(data, round, date)
+    data.cup = cup && !cup.next ? Math.max(lastCup, cup.total) : lastCup
     try {
       localStorage.setItem(key, JSON.stringify(data))
     } catch {
@@ -221,21 +244,40 @@ function records(round) {
     }
     text(badge, 'Best ' + (data.best?.[b.dataset.game] || 0))
   }
-  return saved
+  text($('cup-best'), data.cup ? 'Best ' + data.cup + ' / 500' : '5 × 30 sec')
+  return { saved, oldBest, lastCup }
 }
 $('profile').onchange = () => records()
 function finish() {
-  const saved = records(game)
-  text($('panel-title'), `${game.points} points`)
-  text(
-    $('panel-note'),
-    `${game.hits} of ${game.shots} ${GAMES[game.id].noun}` + (saved ? '' : ' · Storage unavailable'),
-  )
-  text($('primary'), 'Play again')
+  if (cup) cup = stage(cup.marks, game)
+  const { saved, oldBest, lastCup } = records(game)
+  const final = cup && !cup.next
+  const high = saved && (final ? cup.total > lastCup : game.points > oldBest)
+  const headline = final ? cup.total + ' / 500' : game.points + ' pts'
+  const summary = final
+    ? cup.rank + ' · House Cup'
+    : accuracy(game) + '% · ' + game.hits + ' of ' + game.shots + ' ' + GAMES[game.id].noun
+  text($('panel-title'), headline)
+  text($('panel-note'), summary + (saved ? (high ? ' · New best!' : '') : ' · Storage unavailable'))
+  $('marks').hidden = !cup
+  if (cup) {
+    $('marks').replaceChildren(
+      ...route.map((id, i) => {
+        const mark = document.createElement('span')
+        mark.textContent = GAMES[id].name + ' ' + (cup.marks[i] ?? '–')
+        return mark
+      }),
+    )
+  }
+  text($('primary'), cup ? (final ? 'Play cup again' : 'Next · ' + GAMES[cup.next].name) : 'Play again')
   go('end')
 }
 document.querySelectorAll('[data-game]').forEach((b) => (b.onclick = () => play(b.dataset.game)))
-$('primary').onclick = () => (screen === 'end' ? play(game.id) : countdown())
+$('primary').onclick = () => {
+  if (screen !== 'end') return countdown()
+  if (cup && !cup.next) return $('cup').click()
+  play(cup?.next || game.id)
+}
 $('quit').onclick = () => go('lobby')
 $('pause').onclick = pause
 
@@ -367,7 +409,7 @@ function frame(t) {
     gameFrame(step, hands)
     if (game.hits > before) {
       if (!music.muted) impact(game.id)
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      if (!game.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         $('points').animate?.(
           [{ transform: 'scale(1.2)', color: '#dcff54' }, { transform: 'scale(1)' }],
           { duration: 210 },

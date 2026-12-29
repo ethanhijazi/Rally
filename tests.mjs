@@ -136,3 +136,11 @@ for (let n = 0; n < 20; n++) {
   assert(Math.abs(cue.lane - old) <= 1)
   old = cue.lane
 }
+import { stage, route, accuracy } from './Rally/dist/js/cup.js'
+assert.equal(accuracy({ shots: 0, hits: 0 }), 0)
+let cup = { marks: [] }
+for (const id of route) cup = stage(cup.marks, { id, hits: 8, shots: 10 })
+assert.equal(cup.total, 400)
+assert.equal(cup.rank, 'Silver')
+assert.equal(cup.next, undefined)
+assert.throws(() => stage([], { id: 'dash' }))

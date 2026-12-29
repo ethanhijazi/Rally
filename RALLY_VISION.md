@@ -15,3 +15,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Give each court distinctive movement and fair contact windows
 Rush uses an eight-sided tunnel, L and R arcs, and 225 ms beginner windows. Six waveform sections confirmed peaks at 460 to 470 ms per half second. Dash gates pass through center and the skyline marks three districts. Tennis uses horizontal swing travel and estimates opponent reach after a reaction delay. Calm freezes scenery and reduces sparks. 30, 60 and 120 Hz traces matched at 1935, 795 and 535 points. 18,900 ticks took 26 ms in one Node run excluding paint and inference.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Launch House Cup and add local browser regression coverage
+Five 30-second rounds contribute up to 100 each based on accuracy. Confirm between rounds to rest. Setup folds away, and the same four profiles retain Cup bests. Chromium scored all five, exercised denial, loss and manual recovery, replay, profile switching and reload. Reviewed screenshots at laptop and phone sizes. Full CPU worker on 12 blank frames after 8 warm-ups had median 41.9 ms, detector only.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

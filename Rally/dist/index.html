@@ -11,14 +11,29 @@
 
 <section id="lobby">
   <header>
-    <label><input type="checkbox" id="calm"> Calm visuals</label>
-    <button id="mute" class="button quiet">Sound on</button>
-    <label>Movement <select id="effort"><option>Gentle</option><option>Standard</option></select></label><button class="button quiet" id="stats">Stats</button>
     <h1>Rally</h1>
     <label>Player <select id="profile"><option>Sky</option><option>Nova</option><option>Sol</option><option>Mint</option></select></label>
+    <button class="button quiet" id="mute" aria-pressed="true">Sound on</button>
+    <button class="button quiet" id="options" aria-expanded="false" aria-controls="settings">Setup</button>
   </header>
-  <p id="daily" aria-live="polite"></p>
+  <div id="settings" hidden>
+    <label>Movement <select id="effort"><option>Gentle</option><option>Standard</option></select></label>
+    <label><input type="checkbox" id="calm"> Calm visuals</label>
+    <button class="button quiet" id="stats">Stats</button>
+    <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
+  </div>
   <div class="court">
+    <button id="cup" data-hold>
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+       <g transform="rotate(-10 120 75)" stroke="#151339" stroke-width="7" stroke-linejoin="round">
+        <path fill="#ffbb31" d="M90 32H50Q50 92 108 83H132Q190 92 190 32H150V49H170Q165 69 134 65H106Q75 69 70 49H90Z"/>
+        <path fill="#fff380" d="M77 18H163Q163 88 131 94V111H151V126H89V111H109V94Q77 88 77 18Z"/>
+        <path fill="#ff924e" stroke-width="3" d="M120 32L127 46 143 48 131 59 134 74 120 67 106 74 109 59 97 48 113 46Z"/>
+       </g>
+      </svg>
+      <span id="cup-best" class="best"></span><span class="name">House Cup</span>
+      <span class="how">All five games • 100 per round</span>
+    </button>
     <button data-game="juice" data-hold>
       <canvas id="poster-juice"></canvas>
       <span class="name">Juice Jump</span>
@@ -31,7 +46,6 @@
     </button>
   </div>
   <footer>
-    <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
     <canvas id="mini" class="with-camera"></canvas>
     <div>
       <p id="status" role="status"></p>
@@ -41,6 +55,7 @@
     <button id="recalibrate" class="button quiet with-camera" data-hold>Camera setup</button>
     <button id="camera" class="button"><span class="no-camera">Turn on camera</span><span class="with-camera">Turn off camera</span></button>
   </footer>
+  <p id="daily" aria-live="polite"></p>
 </section>
 
 <section id="calib" hidden>
@@ -82,7 +97,7 @@
   <div id="banner" role="status"><b id="round-name"></b><strong id="banner-big"></strong><span id="banner-small"></span><button id="manual" class="button" hidden>Stop camera and continue</button></div>
   <div id="panel" role="status">
     <b id="result-name"></b><h2 id="panel-title"></h2>
-    <p id="panel-note"></p>
+    <p id="panel-note"></p><div id="marks" hidden></div>
     <div class="actions">
       <button id="primary" class="button" data-hold></button>
       <button id="quit" class="button quiet" data-hold>All games</button>

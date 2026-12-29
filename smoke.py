@@ -1,0 +1,118 @@
+"""Optional local regression test. Run with Python Playwright and Chromium installed."""
+import os
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+class Local(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+def run():
+    with ThreadingHTTPServer(('127.0.0.1',0),partial(Local,directory=str(Path(__file__).parent/'Rally/dist'))) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        url=f'http://127.0.0.1:{server.server_port}/'
+        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE'))
+        page=browser.new_page(viewport={'width':1280,'height':760})
+        errors=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('request',lambda r:errors.append('external request') if not r.url.startswith((url,'blob:','data:')) else None)
+        page.goto(url)
+        page.wait_for_selector('#cup')
+        page.wait_for_timeout(600)
+        assert page.locator('[data-game]').count()==5
+        for width,height in [(1280,760),(390,844),(320,568),(844,390)]:
+            page.set_viewport_size(dict(width=width,height=height))
+            page.wait_for_timeout(120)
+            assert page.evaluate('lobby.scrollWidth<=lobby.clientWidth'),width
+            if os.getenv('RALLY_SHOTS'):
+                page.screenshot(path=f'lobby-{width}.png')
+        page.set_viewport_size(dict(width=1100,height=720))
+        page.evaluate("""async()=>{
+          navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('denied','NotAllowedError')}
+          document.getElementById('camera').click()
+        }""")
+        page.get_by_text('The camera is blocked.',exact=False).wait_for(timeout=3000)
+        # Run the actual worker on blank frames. This measures the detector path only.
+        print(page.evaluate("""async()=>{
+          const worker=new Worker('./js/pose-worker.js'),canvas=document.createElement('canvas')
+          canvas.width=640;canvas.height=480
+          const query=(payload,transfers=[])=>new Promise((resolve,reject)=>{
+            worker.onmessage=e=>e.data.type==='error'?reject(Error(e.data.message)):resolve(e.data)
+            worker.onerror=e=>reject(Error(e.message));worker.postMessage(payload,transfers)
+          })
+          const ready=await query({type:'start',root:location.href,from:1})
+          const times=[]
+          for(let i=0;i<20;i++){
+            const picture=await createImageBitmap(canvas)
+            const data=await query({picture,time:100+i*40},[picture])
+            if(data.points)throw Error('unexpected pose')
+            if(i>=8)times.push(data.cost)
+          }
+          worker.terminate()
+          return [ready.setup,'blank frame median ms',times.sort((a,b)=>a-b)[6]]
+        }"""))
+        page.add_init_script("""window.requestAnimationFrame=f=>window.frame=f
+        Math.random=()=>.5
+        window.Audio=class{
+          constructor(){window.mockAudio=this}
+          paused=true;currentTime=0
+          play(){this.paused=false;return Promise.resolve()}
+          pause(){this.paused=true}
+        }""")
+        page.goto(url)
+        page.wait_for_function('typeof window.frame==="function"',polling=50)
+        print(page.evaluate("""async()=>{
+          const {tracker}=await import('./js/tracking.js')
+          const {game}=await import('./js/games.js')
+          let t=0
+          const $=id=>document.getElementById(id)
+          const state=()=>document.body.dataset.screen
+          function frames(n){
+            for(let i=0;i<n;i++){
+              if(!mockAudio.paused)mockAudio.currentTime+=.1
+              frame(t+=100)
+            }
+          }
+          function check(ok){if(!ok)throw Error(game.id+' '+state()+' '+game.elapsed)}
+          function move(x,y){
+            $('arena').dispatchEvent(new PointerEvent('pointermove',{clientX:x*innerWidth,clientY:y*innerHeight,pointerType:'touch'}))
+          }
+          $('cup').click()
+          const scores=[]
+          for(const id of ['juice','rush','dash','box','tennis']){
+            frames(33);check(game.id===id&&state()==='play')
+            if(id==='juice'){
+              tracker.ready=true;const start=game.elapsed;frames(9);check(state()==='lost'&&game.elapsed===start)
+              $('manual').click();frames(33);check(state()==='play'&&!tracker.ready)
+              dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));check(state()==='paused')
+              $('primary').click();frames(33)
+            }
+            for(let i=0;i<310&&state()==='play';i++){
+              const cue=game.queue?.[0]
+              if(id==='juice')move(i%2?.1:.9,.4)
+              else if(id==='box')move(.5,.5)
+              else if(cue)move(cue.x+(id==='dash'?0:i%2?.12:-.12),cue.kind==='DUCK'?.9:cue.kind==='STAR'?.15:cue.y)
+              frames(1)
+            }
+            check(state()==='end'&&game.points>0)
+            scores.push(game.points)
+            $('primary').click()
+          }
+          check(game.id==='juice'&&state()==='count'&&game.points===0)
+          frames(32);$('pause').click();$('quit').click();check(state()==='lobby')
+          check($('daily').textContent.includes('2.5')&&$('cup-best').textContent.includes('/ 500'))
+          $('profile').selectedIndex=1;$('profile').dispatchEvent(new Event('change'))
+          check(!$('cup-best').textContent.includes('/ 500'))
+          return scores
+        }"""))
+        page.reload()
+        assert page.locator('#cup-best').inner_text().startswith('Best')
+        assert not errors,errors
+        browser.close()
+        server.shutdown()
+
+if __name__=='__main__':
+    run()
