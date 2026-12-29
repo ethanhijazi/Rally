@@ -151,22 +151,24 @@ assert.equal(assist(seated, '15').lane, -1)
 delete seated[16]
 assert(assist(seated, '16').reach)
 assert(!assist({}, '15').valid)
-import {createMatch,submit,standings,fixture} from './Rally/dist/js/night.js'
-assert.throws(()=>createMatch(['Sky',' sky '],'dash',7))
-for(const n of [2,3,4]){
- const match=createMatch(['Sky','Sol','Mint','Nova'].slice(0,n),'cup',12)
- for(const id of route)for(let i=0;i<n;i++){
-   assert.equal(match.index,i)
-   submit(match,{id,elapsed:30,hits:8,shots:10})
- }
- assert(standings(match).every(p=>p.rank===1&&p.score===400))
- assert.equal(match.round,5)
+import { createMatch, submit, standings, fixture } from './Rally/dist/js/night.js'
+assert.throws(() => createMatch(['Sky', ' sky '], 'dash', 7))
+for (const n of [2, 3, 4]) {
+  const match = createMatch(['Sky', 'Sol', 'Mint', 'Nova'].slice(0, n), 'cup', 12)
+  for (const id of route)
+    for (let i = 0; i < n; i++) {
+      assert.equal(match.index, i)
+      submit(match, { id, elapsed: 30, hits: 8, shots: 10 })
+    }
+  assert(standings(match).every((p) => p.rank === 1 && p.score === 400))
+  assert.equal(match.round, 5)
 }
-for(const id of route){
- const a=Object.assign(game(id),fixture(41,id)),b=Object.assign(game(id),fixture(41,id))
- for(let i=0;i<25;i++){
-  a.chain=i
-  assert.equal(a.draw(),b.draw())
-  assert.deepEqual(chart(a),chart(b))
- }
+for (const id of route) {
+  const a = Object.assign(game(id), fixture(41, id)),
+    b = Object.assign(game(id), fixture(41, id))
+  for (let i = 0; i < 25; i++) {
+    a.chain = i
+    assert.equal(a.draw(), b.draw())
+    assert.deepEqual(chart(a), chart(b))
+  }
 }

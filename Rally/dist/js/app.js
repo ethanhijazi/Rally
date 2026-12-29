@@ -1,3 +1,4 @@
+import { party } from './party.js'
 import { route, stage, accuracy } from './cup.js'
 let cup = null
 import { unlock, impact } from './impact.js'
@@ -45,17 +46,24 @@ $('mute').onclick = () => {
   $('mute').textContent = music.muted ? 'Sound off' : 'Sound on'
 }
 
+const night = party(GAMES, play, () => go('lobby'))
 function go(to) {
   screen = to
-  if (to === 'lobby') cup = null
+  if (to === 'lobby') {
+    cup = null
+    night.clear()
+  }
   if (to !== 'end') $('marks').hidden = true
   $('manual').hidden = to !== 'lost'
   if (game.id) {
     for (const id of ['brand', 'round-name', 'result-name'])
       text(
         $(id),
-        (cup ? 'Cup ' + Math.min(5, cup.marks.length + (to === 'end' ? 0 : 1)) + '/5 · ' : '') +
-          GAMES[game.id].name,
+        (night.active
+          ? night.player + ' · '
+          : cup
+            ? 'Cup ' + Math.min(5, cup.marks.length + (to === 'end' ? 0 : 1)) + '/5 · '
+            : '') + GAMES[game.id].name,
       )
   }
   if (to === 'paused' || to === 'end' || to === 'lost') forgetHands()
@@ -181,7 +189,8 @@ function play(id) {
   body.reset()
   game.side = null
   game.assisted = $('assist').checked
-  newGame(id)
+  keys.clear()
+  newGame(id, night.plan(id))
   game.gentle = $('effort').selectedIndex === 0
   game.calm = matchMedia('(prefers-reduced-motion: reduce)').matches || $('calm').checked
   if (id === 'rush') {
@@ -255,6 +264,12 @@ function records(round) {
 }
 $('profile').onchange = () => records()
 function finish() {
+  if (night.active) {
+    go('end')
+    $('panel').hidden = true
+    night.finish(game)
+    return
+  }
   if (cup) cup = stage(cup.marks, game)
   const { saved, oldBest, lastCup } = records(game)
   const final = cup && !cup.next
@@ -293,6 +308,7 @@ arena.onpointermove = arena.onpointerdown = (e) => {
   mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
 }
 onkeydown = (e) => {
+  if (document.querySelector('dialog[open]')) return
   if (e.key === 'Escape' && ['count', 'lost', 'play'].includes(screen)) pause()
   if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.repeat) $('mute').click()
   if (e.key === 't' && !e.metaKey && !e.ctrlKey) $('readout').hidden = !$('readout').hidden
@@ -326,6 +342,10 @@ function frame(t) {
   const dt = Math.min(0.1, Math.max(0, (t - last) / 1000))
   last = t
   updatePose(dt)
+  if (document.querySelector('dialog[open]')) {
+    clearHands()
+    return
+  }
   tracker.body = body.sample(tracker.pose, $('effort').selectedIndex === 0)
   if (!$('readout').hidden) {
     const r = readout()

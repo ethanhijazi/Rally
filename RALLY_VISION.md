@@ -32,3 +32,6 @@ The Afterglow screen review at 1280 × 760 showed a strong six-tile lobby with n
 ## Isolate seeded challenges from frame cadence and particle randomness
 Use equal-weight accuracy and tie-aware ranks. Simulated 2, 3 and 4 player rotations, rejected duplicate names and compared charts across streaks.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Add Rally Night handoffs, tied podiums and rotating rematches
+Keep names and standings in memory. A click confirms each new player so reaching during a change cannot start the timer. Browser tested ten Cup turns and four Rush turns including ties and rematch. No change to solo browser storage.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

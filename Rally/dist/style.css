@@ -249,3 +249,21 @@ header .quiet[aria-expanded=true]{background:var(--ball);color:var(--ink)}
 #calib-steps{margin:0}
 #calib .coach>p:first-child{font-size:16px;color:var(--soft)}
 #calib .coach h2{font-size:clamp(26px,3vw,48px)}
+dialog{margin:auto;width:min(640px,95vw);max-height:94dvh;overflow:auto;border:1px solid #6782a8;border-radius:26px;background:radial-gradient(ellipse at top right,#303777,#101939 70%);box-shadow:0 32px 110px #0007;color:white;padding:clamp(16px,4vw,38px);font-size:clamp(16px,1.65vw,22px)}
+dialog::backdrop{background:#080d27df}
+dialog h2{font-size:clamp(30px,4vw,54px);margin:12px 0 18px;overflow-wrap:anywhere}
+dialog p{margin:14px 0;color:#d2e0ff}
+dialog .eyebrow,#turn-info{font-weight:800;color:#dcff54}
+.eyebrow{letter-spacing:.09em;text-transform:uppercase;font-size:15px}
+dialog .button{width:100%;margin-top:10px;min-height:54px;font-size:20px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.pair label{font-size:16px;min-width:0;color:#cce3ff}
+dialog select,dialog input{display:block;width:100%;background:#ffffff14;color:white;border:1px solid #768ab2;border-radius:12px;min-height:48px;font:600 18px Archivo,system-ui;padding:8px;margin-top:6px}
+dialog option{background:#1a2751}
+#invalid{color:#ffc49f}
+#ladder{display:grid;gap:7px;list-style:none}
+#ladder li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff1;padding:10px 14px;border-radius:12px;font-weight:700;overflow-wrap:anywhere}
+#ladder li:first-child{background:#dcff54;color:#101939}
+#ladder li span{font-variant-numeric:tabular-nums;white-space:nowrap}
+#night.showcase #ladder li:first-child{font-size:1.3em;padding-block:20px}
+@media(max-width:760px){#party{order:5;flex:1 0 40%}}

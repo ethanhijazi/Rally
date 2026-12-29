@@ -8,10 +8,32 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<dialog id="night" aria-labelledby="night-title">
+  <div class="eyebrow">Rally Night  /  Pass &amp; play</div>
+  <h2 id="night-title">Who's playing?</h2>
+  <form id="lineup" autocomplete="off">
+    <div class="pair">
+      <label>Players<select id="count"><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Event<select id="event"><option value="cup">House Cup</option></select></label>
+    </div>
+    <div id="players" class="pair"></div>
+    <p id="rules"></p>
+    <p id="invalid" role="alert"></p>
+    <button class="button">Set lineup</button>
+  </form>
+  <div id="handoff" hidden>
+    <p id="turn-info"></p>
+    <ol id="ladder"></ol>
+    <p id="turn-tip"></p>
+    <button id="start-turn" class="button">Ready</button>
+  </div>
+  <button id="leave" class="button quiet">All games</button>
+</dialog>
 
 <section id="lobby">
   <header>
     <h1>Rally</h1>
+    <button id="party" class="button" data-hold>Rally Night</button>
     <label>Player <select id="profile"><option>Sky</option><option>Nova</option><option>Sol</option><option>Mint</option></select></label>
     <button class="button quiet" id="mute" aria-pressed="true">Sound on</button>
     <button class="button quiet" id="options" aria-expanded="false" aria-controls="settings">Setup</button>

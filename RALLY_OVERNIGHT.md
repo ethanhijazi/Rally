@@ -20,3 +20,4 @@ Completed • Enable seated one-hand play and validate the camera lifecycle. Nex
 ## Rally Night
 Baseline 59a4bddeb124425ba983d84f1392aa9c36ebd278 on dev/rally-overnight. Local work on dev/night. Local-only sprint. Next • isolate match randomness, implement turn handoffs and test seeded parity.
 Completed • Isolate seeded challenges from frame cadence and particle randomness. Next • Party setup, turn prompts and podium.
+Completed • Add Rally Night handoffs, tied podiums and rotating rematches. Next • Daily course and focused practice segments.

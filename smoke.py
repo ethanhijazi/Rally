@@ -148,6 +148,7 @@ def run():
         }"""))
         page.reload()
         assert page.locator('#cup-best').inner_text().startswith('Best')
+        print(page.evaluate(Path(__file__).with_name('night-smoke.js').read_text()))
         assert not errors,errors
         browser.close()
         server.shutdown()
