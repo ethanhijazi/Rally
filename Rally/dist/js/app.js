@@ -1,28 +1,55 @@
-import {feed,toScreen} from './tracking.js'
-import {paddle} from './paddle.js'
-import {body} from './body.js'
+import { result } from './records.js'
+import { feed, toScreen } from './tracking.js'
+import { paddle } from './paddle.js'
+import { body } from './body.js'
 // Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
-import { tracker, startCamera, stopCamera, updatePose, readHands, readout, listCameras, currentCamera, chooseCamera } from './tracking.js'
+import {
+  tracker,
+  startCamera,
+  stopCamera,
+  updatePose,
+  readHands,
+  readout,
+  listCameras,
+  currentCamera,
+  chooseCamera,
+} from './tracking.js'
 import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
 import { updateHolds, clearHands, restHands } from './hold.js'
 import { GAMES, LENGTH, game, newGame, forgetHands, gameFrame, poster } from './games.js'
 
-const $ = id => document.getElementById(id)
-const text = (el, s) => { if (el.textContent !== s) el.textContent = s }
+const $ = (id) => document.getElementById(id)
+const text = (el, s) => {
+  if (el.textContent !== s) el.textContent = s
+}
 
 // lobby | calib | count | play | lost | paused | end
-let screen = 'lobby', clock = 0, seen = 0, missing = 0
-let mouse = { x: .5, y: .5 }
+let screen = 'lobby',
+  clock = 0,
+  seen = 0,
+  missing = 0
+let mouse = { x: 0.5, y: 0.5 }
 const keys = new Set()
-let denied=false
-const music=new Audio("./pulse.mp3")
-music.volume=.48
-$("mute").onclick=()=>{music.muted=!music.muted;$("mute").textContent=music.muted?"Sound off":"Sound on"}
+let denied = false,
+  stalled = 0
+const music = new Audio('./pulse.mp3')
+music.volume = 0.48
+$('mute').onclick = () => {
+  music.muted = !music.muted
+  $('mute').textContent = music.muted ? 'Sound off' : 'Sound on'
+}
 
 function go(to) {
   screen = to
-  if(to!=="play")music.pause()
-  else if(game.id==="rush"){denied=false;music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
+  if (to !== 'play') music.pause()
+  else if (game.id === 'rush') {
+    denied = false
+    stalled = 0
+    music.currentTime = game.elapsed
+    music.play().catch(() => {
+      denied = true
+    })
+  }
   document.body.dataset.screen = to
   $('lobby').hidden = to !== 'lobby'
   $('calib').hidden = to !== 'calib'
@@ -34,13 +61,19 @@ function go(to) {
   restHands()
   if (to === 'lobby') posters()
 }
-for(const [id,entry] of Object.entries(GAMES))if(entry.colors){
- const el=document.createElement("button");el.dataset.game=id;el.dataset.hold=""
- el.innerHTML=`<canvas></canvas><span class="name">${entry.name}</span><span class="how">${entry.how}</span>`
- document.querySelector(".court").prepend(el)
-}
+for (const [id, entry] of Object.entries(GAMES))
+  if (entry.colors) {
+    const el = document.createElement('button')
+    el.dataset.game = id
+    el.dataset.hold = ''
+    el.innerHTML = `<canvas></canvas><span class="name">${entry.name}</span><span class="how">${entry.how}</span>`
+    document.querySelector('.court').prepend(el)
+  }
 function posters() {
-  document.querySelectorAll('[data-game]').forEach(b => poster(b.querySelector('canvas'), b.dataset.game))
+  records()
+  document
+    .querySelectorAll('[data-game]')
+    .forEach((b) => poster(b.querySelector('canvas'), b.dataset.game))
 }
 function status(message) {
   document.body.classList.toggle('camera', tracker.ready)
@@ -61,7 +94,10 @@ async function connect() {
       status()
       fillCameras()
     }
-  } catch (e) { go('lobby'); status(e.message) }
+  } catch (e) {
+    go('lobby')
+    status(e.message)
+  }
 }
 function setup() {
   body.reset()
@@ -70,22 +106,35 @@ function setup() {
   $('calib').classList.remove('good')
   text($('calib-hint'), '')
   text($('calib-note'), '')
-  beginCalibration(() => { go('lobby'); status() })
+  beginCalibration(() => {
+    go('lobby')
+    status()
+  })
 }
 $('recalibrate').onclick = setup
 async function fillCameras() {
-  const cameras = await listCameras(), now = currentCamera()
-  $('camera-list').replaceChildren(...cameras.map(c => new Option(c.name, c.id, false, c.id === now)))
+  const cameras = await listCameras(),
+    now = currentCamera()
+  $('camera-list').replaceChildren(...cameras.map((c) => new Option(c.name, c.id, false, c.id === now)))
 }
-$('camera-list').onchange = e => {
+$('camera-list').onchange = (e) => {
   chooseCamera(e.target.value, e.target.selectedOptions[0].text)
   stopCamera()
   connect()
 }
 // An iPhone shows up a moment after it is mounted
-navigator.mediaDevices?.addEventListener?.('devicechange', () => { if (tracker.ready) fillCameras() })
-$('calib-skip').onclick = () => { go('lobby'); status() }
-$('calib-cancel').onclick = () => { stopCamera(); go('lobby'); status() }
+navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+  if (tracker.ready) fillCameras()
+})
+$('calib-skip').onclick = () => {
+  go('lobby')
+  status()
+}
+$('calib-cancel').onclick = () => {
+  stopCamera()
+  go('lobby')
+  status()
+}
 function cameraGone(message) {
   stopCamera()
   status(message)
@@ -97,44 +146,109 @@ function cameraGone(message) {
 function play(id) {
   body.reset()
   newGame(id)
-  if(id==="rush"){music.play().catch(()=>{});music.pause()}
-  mouse = { x: .5, y: .5 }
+  if (id === 'rush') {
+    music.play().catch(() => {})
+    music.pause()
+  }
+  mouse = { x: 0.5, y: 0.5 }
   countdown()
 }
-function countdown() { clock = 3; forgetHands(); go('count') }
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&screen==="play")pause()})
+function countdown() {
+  clock = 3
+  forgetHands()
+  go('count')
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && screen === 'play') pause()
+})
 function pause() {
   text($('panel-title'), 'Paused')
   text($('panel-note'), GAMES[game.id].how)
   text($('primary'), 'Resume')
   go('paused')
 }
+function records(round) {
+  const key = 'rally-v1-' + $('profile').value,
+    date = new Date().toDateString()
+  let data = {}
+  try {
+    data = JSON.parse(localStorage.getItem(key)) || {}
+  } catch {}
+  let saved = true
+  if (round) {
+    data = result(data, round, date)
+    try {
+      localStorage.setItem(key, JSON.stringify(data))
+    } catch {
+      saved = false
+    }
+  }
+  const hits = date === data.date ? data.today : 0
+  text(
+    $('daily'),
+    'Daily challenge  •  ' +
+      Math.min(hits, 20) +
+      '/20 hits across games ' +
+      (hits >= 20 ? '✓' : '') +
+      '   ·   ' +
+      ((data.seconds || 0) / 60).toFixed(1) +
+      ' play minutes in completed rounds · This browser only',
+  )
+  for (const b of document.querySelectorAll('[data-game]')) {
+    let badge = b.querySelector('.best')
+    if (!badge) {
+      badge = document.createElement('span')
+      badge.className = 'best'
+      b.append(badge)
+    }
+    text(badge, 'Best ' + (data.best?.[b.dataset.game] || 0))
+  }
+  return saved
+}
+$('profile').onchange = () => records()
 function finish() {
+  const saved = records(game)
   text($('panel-title'), `${game.points} points`)
-  text($('panel-note'), `${game.hits} of ${game.shots} ${GAMES[game.id].noun}`)
+  text(
+    $('panel-note'),
+    `${game.hits} of ${game.shots} ${GAMES[game.id].noun}` + (saved ? '' : ' · Storage unavailable'),
+  )
   text($('primary'), 'Play again')
   go('end')
 }
-document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => play(b.dataset.game))
-$('primary').onclick = () => screen === 'end' ? play(game.id) : countdown()
+document.querySelectorAll('[data-game]').forEach((b) => (b.onclick = () => play(b.dataset.game)))
+$('primary').onclick = () => (screen === 'end' ? play(game.id) : countdown())
 $('quit').onclick = () => go('lobby')
 $('pause').onclick = pause
 
 /* ---------- Mouse, touch and keyboard ---------- */
 const arena = $('arena')
-arena.onpointermove = arena.onpointerdown = e => { mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight } }
-onkeydown = e => {
+arena.onpointermove = arena.onpointerdown = (e) => {
+  mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
+}
+onkeydown = (e) => {
   if (e.key === 'Escape' && screen === 'play') pause()
   if (e.key === 't' && !e.metaKey && !e.ctrlKey) $('readout').hidden = !$('readout').hidden
-  if (e.key.startsWith('Arrow') && !$('stage').hidden) { keys.add(e.key); e.preventDefault() }
+  if (e.key.startsWith('Arrow') && !$('stage').hidden) {
+    keys.add(e.key)
+    e.preventDefault()
+  }
 }
-onkeyup = e => keys.delete(e.key)
+onkeyup = (e) => keys.delete(e.key)
 onblur = () => keys.clear()
-onresize = () => { if (screen === 'lobby') posters() }
+onresize = () => {
+  if (screen === 'lobby') posters()
+}
 onpagehide = () => stopCamera()
 function manualHand(dt) {
-  for (const [key, axis, d] of [['Left', 'x', -1], ['Right', 'x', 1], ['Up', 'y', -1], ['Down', 'y', 1]])
-    if (keys.has('Arrow' + key)) mouse[axis] = Math.max(0, Math.min(1, mouse[axis] + dt * d * (game.id==="rush"?1.35:.85)))
+  for (const [key, axis, d] of [
+    ['Left', 'x', -1],
+    ['Right', 'x', 1],
+    ['Up', 'y', -1],
+    ['Down', 'y', 1],
+  ])
+    if (keys.has('Arrow' + key))
+      mouse[axis] = Math.max(0, Math.min(1, mouse[axis] + dt * d * (game.id === 'rush' ? 1.35 : 0.85)))
   return { mouse }
 }
 
@@ -142,22 +256,45 @@ function manualHand(dt) {
 let last = 0
 function frame(t) {
   requestAnimationFrame(frame)
-  const dt = Math.min(.1, Math.max(0, (t - last) / 1000))
+  const dt = Math.min(0.1, Math.max(0, (t - last) / 1000))
   last = t
   updatePose(dt)
-  tracker.body=body.sample(tracker.pose, $("effort").selectedIndex===0)
+  tracker.body = body.sample(tracker.pose, $('effort').selectedIndex === 0)
   if (!$('readout').hidden) {
     const r = readout()
-    text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck?"duck":tracker.body.reach?"reach":"neutral"} · ${r.setup}` : 'Camera off')
+    text(
+      $('readout'),
+      tracker.ready
+        ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck ? 'duck' : tracker.body.reach ? 'reach' : 'neutral'} · ${r.setup}`
+        : 'Camera off',
+    )
   }
   const hands = tracker.ready ? readHands() : manualHand(dt)
-  if($("tag").checked&&tracker.ready&&(screen==="lobby"||game.id==="tennis")){
-    const marker=paddle(feed,t)
-    text($("signal"),marker?"Locked · "+Math.round(marker.angle*180/Math.PI)+"°":"Face dots forward · wrist fallback")
-    if(marker&&game.id==="tennis"&&screen!=="lobby"){for(const k in hands)delete hands[k];hands.tag={...toScreen(marker),angle:marker.angle}}
-  }else text($("signal"),"")
-  if(!tracker.ready)tracker.body={valid:true,duck:mouse.y>.71,reach:mouse.y<.3,lane:mouse.x<.35?-1:mouse.x>.65?1:0}
-  const present = game.id==="dash" && screen!=="lobby" ? tracker.body.valid : Object.keys(hands).length > 0
+  if ($('tag').checked && tracker.ready && (screen === 'lobby' || game.id === 'tennis')) {
+    const marker = paddle(feed, t)
+    text(
+      $('signal'),
+      marker
+        ? 'Locked · ' + Math.round((marker.angle * 180) / Math.PI) + '°'
+        : 'Face dots forward · wrist fallback',
+    )
+    if (marker && game.id === 'tennis' && screen !== 'lobby') {
+      for (const k in hands) delete hands[k]
+      hands.tag = { ...toScreen(marker), angle: marker.angle }
+    }
+  } else text($('signal'), '')
+  if (!tracker.ready)
+    tracker.body = {
+      valid: true,
+      duck: mouse.y > 0.71,
+      reach: mouse.y < 0.3,
+      lane: mouse.x < 0.35 ? -1 : mouse.x > 0.65 ? 1 : 0,
+    }
+  const present =
+    (game.id === 'dash' || (game.id === 'rush' && game.queue?.[0]?.kind === 'DUCK')) &&
+    screen !== 'lobby'
+      ? tracker.body.valid
+      : Object.keys(hands).length > 0
   seen = present ? seen + dt : 0
   missing = present ? 0 : missing + dt
 
@@ -166,21 +303,40 @@ function frame(t) {
 
   if (screen === 'count') {
     clock -= dt
-    if (missing > .7) go('lost')
+    if (missing > 0.7) go('lost')
     else if (clock <= 0) go('play')
-    else { text($('banner-big'), String(Math.ceil(clock))); text($('banner-small'), GAMES[game.id].how) }
+    else {
+      text($('banner-big'), String(Math.ceil(clock)))
+      text($('banner-small'), GAMES[game.id].how)
+    }
   }
-  if (screen === 'play' && missing > .7) go('lost')
+  if (screen === 'play' && missing > 0) forgetHands()
+  if (screen === 'play' && missing > 0.7) go('lost')
   if (screen === 'lost') {
     text($('banner-big'), 'Come back into view')
     text($('banner-small'), 'The clock is stopped until the camera sees you again')
-    if (seen > .6) countdown()
+    if (seen > 0.6) countdown()
   }
   if (!$('stage').hidden) {
-    let step=screen==="play"&&present?dt:0
-    if(game.id==="rush"&&!music.paused){if(!step)music.pause();else step=Math.max(0,music.currentTime-game.elapsed)}
-    if(game.id==="rush"&&step&&music.paused&&game.elapsed<29.9&&!denied&&!music.error){music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
-    gameFrame(step,hands)
+    let step = screen === 'play' && present ? dt : 0
+    if (game.id === 'rush' && !music.paused) {
+      if (!step) music.pause()
+      else {
+        const delta = music.currentTime - game.elapsed
+        stalled = delta > 0 ? 0 : stalled + dt
+        if (stalled > 0.5) {
+          music.pause()
+          denied = true
+        } else step = Math.max(0, delta)
+      }
+    }
+    if (game.id === 'rush' && step && music.paused && game.elapsed < 29.9 && !denied && !music.error) {
+      music.currentTime = game.elapsed
+      music.play().catch(() => {
+        denied = true
+      })
+    }
+    gameFrame(step, hands)
     text($('points'), String(game.points))
     text($('time'), String(Math.ceil(LENGTH - game.elapsed)))
     if (screen === 'play' && game.elapsed >= LENGTH) finish()
@@ -190,7 +346,9 @@ function frame(t) {
     updateHolds(hands, t, dt, screen === 'play' ? { seconds: 1.6, quiet: true } : {})
   else clearHands()
 }
-$("stats").onclick=()=>{$("readout").hidden=!$("readout").hidden}
+$('stats').onclick = () => {
+  $('readout').hidden = !$('readout').hidden
+}
 go('lobby')
 status()
 document.fonts.ready.then(posters)

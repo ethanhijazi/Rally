@@ -1,27 +1,45 @@
 // Use torso lengths so camera distance doesn't dictate how far a player must move.
 export class Body {
-  reset(){this.base=null;this.last={};this.samples=[]}
-  constructor(){this.reset()}
-  sample(p, gentle=true){
-    const valid=[11,12,23,24].every(i=>p[i])
-    const state={valid,lane:0,duck:false,reach:false,events:[]}
-    if(!valid){this.last={};this.samples=[];return state}
-    const x=(p[23].x+p[24].x)/2,y=(p[23].y+p[24].y)/2
-    const top=(p[11].y+p[12].y)/2, scale=Math.max(.09,y-top)
-    if(!this.base){
-      this.samples.push({x,y,scale})
-      if(this.samples.length<12)return {...state,valid:false}
-      const median=k=>this.samples.map(a=>a[k]).sort((a,b)=>a-b)[6]
-      this.base={x:median('x'),y:median('y'),scale:median('scale')}
+  reset() {
+    this.base = null
+    this.last = {}
+    this.samples = []
+  }
+  constructor() {
+    this.reset()
+  }
+  sample(p, gentle = true) {
+    const valid = [11, 12, 23, 24].every((i) => p[i])
+    const state = { valid, lane: 0, duck: false, reach: false, events: [] }
+    if (!valid) {
+      this.last = {}
+      this.samples = []
+      return state
     }
-    const b=this.base, dx=(x-b.x)/b.scale,dy=(y-b.y)/b.scale
-    const factor=gentle?.6:1
-    state.lane=Math.abs(dx)>factor*(this.last.lane?.26:.42)?Math.sign(dx):0
-    state.duck=dy>factor*(this.last.duck?.16:.29)
-    state.reach=[15,16].some(i=>p[i]&&top-p[i].y>factor*scale*(this.last.reach?.2:.36))
-    for(const key of ['lane','duck','reach'])if(state[key]!==this.last[key]&&state[key])state.events.push({type:key,value:state[key]})
-    this.last=state
+    const x = (p[23].x + p[24].x) / 2,
+      y = (p[23].y + p[24].y) / 2
+    const top = (p[11].y + p[12].y) / 2,
+      scale = Math.max(0.09, y - top)
+    if (!this.base) {
+      this.samples.push({ x, y, scale })
+      if (this.samples.length < 12) return { ...state, valid: false }
+      const median = (k) => this.samples.map((a) => a[k]).sort((a, b) => a - b)[6]
+      this.base = { x: median('x'), y: median('y'), scale: median('scale') }
+    }
+    const b = this.base,
+      dx = (x - b.x) / b.scale,
+      dy = (y - b.y) / b.scale
+    const factor = gentle ? 0.6 : 1
+    state.lane = Math.abs(dx) > factor * (this.last.lane ? 0.26 : 0.42) ? Math.sign(dx) : 0
+    state.duck = dy > factor * (this.last.duck ? 0.16 : 0.29)
+    state.reach = [15, 16].some(
+      (i) => p[i] && top - p[i].y > factor * scale * (this.last.reach ? 0.2 : 0.36),
+    )
+    for (const key of ['lane', 'duck', 'reach'])
+      if (state[key] !== this.last[key] && state[key])
+        state.events.push({ type: key, value: state[key] })
+    this.last = state
     return state
   }
 }
-export const body=new Body()
+export const body = new Body()

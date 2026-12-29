@@ -127,3 +127,43 @@ details ol { padding-left: 24px; margin: 12px 0 0; display: grid; gap: 8px; font
   #panel p, #banner span { font-size: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Arcade shelf */
+#lobby{background:linear-gradient(125deg,#132952,#112146 60%,#183d67);overflow:auto;gap:12px;padding:18px 3vw}
+header{align-items:center;flex-wrap:wrap;gap:10px;font-size:16px}
+h1{order:-1;margin-right:auto;color:var(--ball);font-weight:900;font-style:italic}
+header select,.button{font:600 16px Archivo,system-ui;border-radius:12px;min-height:44px;padding:8px 14px;border:0}
+header select{color:white;background:#304971}
+#daily{color:#d4e5ff;font-size:16px}
+.court{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr;min-height:370px;background:none;padding:0;gap:12px}
+[data-game]{grid-column:span 2;border-radius:19px;padding:16px;gap:4px;isolation:isolate;transition:transform .2s}
+[data-game]:nth-child(-n+2){grid-column:span 3}
+[data-game]::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 28%,#071429ec);z-index:1}
+[data-game] span,[data-game]::after{z-index:2}
+[data-game]:hover{transform:translateY(-3px)}
+.name{font-size:clamp(23px,2.4vw,38px);font-weight:800}
+.how,.kit,.note{font-size:15px}
+.best{position:absolute!important;top:10px;right:12px;border-radius:24px;padding:4px 10px;background:#102040ce;font-size:14px;color:var(--ball)}
+footer{min-height:auto;flex-wrap:wrap;font-size:16px;gap:12px}
+footer>div{min-width:180px}
+.kit{max-width:260px}
+.kit a{color:var(--ball)}
+#readout{white-space:normal;width:max-content;max-width:98vw;pointer-events:none}
+#calib{overflow:auto}
+@media(max-width:760px){
+ .court{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,172px);min-height:540px}
+ .court [data-game]:nth-child(n){grid-column:span 1;padding:10px}
+ .court [data-game]:first-child{grid-column:span 2}
+ .how{font-size:14px}h1{font-size:32px}
+ header label{font-size:14px}header select,.button{padding:7px;font-size:14px}
+ #lobby{padding:12px}footer{padding-bottom:30px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #panel:not([hidden]),#banner:not([hidden]){animation:arrive .22s ease-out}
+ @keyframes arrive{from{opacity:0;scale:.96}}
+}
+@media(max-width:520px){
+ #panel{padding:26px 12px}
+ #panel .button{min-height:64px;font-size:18px}
+ #panel p{font-size:19px}
+ #panel h2{font-size:38px}
+}

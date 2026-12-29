@@ -5,3 +5,7 @@ Phase 1 • Add scale-relative gestures and stabilize torso prediction. Tested w
 Phase 2 • Add Rhythm Rush with original pulse and timed swipe windows. Tested with node tests.mjs. Next • Street Dash lane rules.
 Phase 3 • Add Street Dash with variable lane sequences and low impact gates. Tested with node tests.mjs. Next • Printable marker and Rally Tennis.
 Phase 4 • Prototype mirrored three-dot paddle and AI court returns. Tested with node tests.mjs. Next • Profiles and browser QA.
+
+Local Chromium QA loaded all five cards through the real entry. A 390 × 844 iframe with simulated time, touch events, mock audio clock and missing camera pose verified all five scoring and results, pause, resume, replay, return, lost state, 20 daily hits and 2.5 completed minutes. No recorded camera data. Audio pulse measured at 50 centiseconds using waveform onset autocorrelation. Real audio playback and device delay unverified.
+Benchmark on this machine took about 17–22 ms for 10,000 synthetic one-joint plus body updates. Stationary alternating ±0.002 jitter retained about 0.9% mean absolute error. Excludes model inference.
+Phase 5 • Add responsive arcade shelf with local profiles and daily progress. Tested with node tests.mjs. Next • Test Gentle lane shifts and music timing on Mac with iPhone camera.

@@ -14,8 +14,9 @@
     <button id="mute" class="button quiet">Sound on</button>
     <label>Movement <select id="effort"><option>Gentle</option><option>Standard</option></select></label><button class="button quiet" id="stats">Stats</button>
     <h1>Rally</h1>
-    <p>Games you play by moving</p>
+    <label>Player <select id="profile"><option>Sky</option><option>Nova</option><option>Sol</option><option>Mint</option></select></label>
   </header>
+  <p id="daily" aria-live="polite"></p>
   <div class="court">
     <button data-game="juice" data-hold>
       <canvas id="poster-juice"></canvas>
@@ -29,11 +30,11 @@
     </button>
   </div>
   <footer>
-    <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p id="signal"></p></div>
+    <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
     <canvas id="mini" class="with-camera"></canvas>
     <div>
       <p id="status" role="status"></p>
-      <p class="note no-camera">Turn on the camera, or pick a game and use a mouse or touch. Video never leaves this device.</p>
+      <p class="note no-camera">Mouse, touch or arrows • Move low to duck, high to reach. Video stays here.</p>
       <p class="note with-camera">Hold it over a game until the ring closes</p>
     </div>
     <button id="recalibrate" class="button quiet with-camera" data-hold>Camera setup</button>
@@ -78,7 +79,7 @@
   </div>
   <button id="pause" class="button" data-hold>Pause</button>
   <div id="banner" role="status"><strong id="banner-big"></strong><span id="banner-small"></span></div>
-  <div id="panel">
+  <div id="panel" role="status">
     <h2 id="panel-title"></h2>
     <p id="panel-note"></p>
     <div class="actions">
