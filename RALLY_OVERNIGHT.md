@@ -13,3 +13,4 @@ Phase 5 • Add responsive arcade shelf with local profiles and daily progress. 
 ## Afterglow sprint
 Baseline 488e455 on dev/rally-overnight. Local branch dev/afterglow. See RALLY_VISION.md. Real player tests outstanding.
 Completed • Focus the match HUD and make lost tracking recoverable. Next • Rebuild cue rendering and difficulty.
+Completed • Give each court distinctive movement and fair contact windows. Next • House Cup and responsive home screen.

@@ -12,3 +12,6 @@ Acceptance checks
 ## Focus the match HUD and make lost tracking recoverable
 Shrank score chrome and added a time rail, big game cue, noise impacts, score pop and explicit manual recovery. Fruit and keeper reward clean streaks. Chromium fixture completed five scored rounds and lost state.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Give each court distinctive movement and fair contact windows
+Rush uses an eight-sided tunnel, L and R arcs, and 225 ms beginner windows. Six waveform sections confirmed peaks at 460 to 470 ms per half second. Dash gates pass through center and the skyline marks three districts. Tennis uses horizontal swing travel and estimates opponent reach after a reaction delay. Calm freezes scenery and reduces sparks. 30, 60 and 120 Hz traces matched at 1935, 795 and 535 points. 18,900 ticks took 26 ms in one Node run excluding paint and inference.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

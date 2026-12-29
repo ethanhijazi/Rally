@@ -72,7 +72,7 @@ g.seed = 0
 advance(g, 0.1, { mouse: { x: 0.12, y: 0.63 } }, {})
 advance(g, 1.37, { mouse: { x: 0.35, y: 0.63 } }, {})
 assert.equal(g.hits, 1)
-assert.equal(g.aim, 0.82)
+assert(Math.abs(g.aim - 0.82) < 1e-9)
 import { result } from './Rally/dist/js/records.js'
 const record = result({}, g, 'day1')
 assert.equal(result(record, g, 'day1').today, 2)
@@ -89,3 +89,50 @@ const pair = { 15: { x: 0.4, y: 0.5 }, 16: { x: 0.8, y: 0.5 } }
 const paths = { 15: [{ x: 0.1, y: 0.5 }], 16: [{ x: 0.6, y: 0.5 }] }
 for (const lane of [-1, 1])
   assert(hits({ kind: 'SLICE', at: 1, x: 0.5 + lane * 0.21, y: 0.5, lane }, 1, pair, paths, {}))
+
+// Compare identical player traces across refresh rates. Contacts close to the
+// center of the window should score regardless of the rendering cadence.
+function simulate(id, hz, delay, gentle = false) {
+  const g = game(id)
+  g.seed = 1
+  g.gentle = gentle
+  const fired = new Set()
+  let hand = { x: 0.5, y: 0.5 }
+  while (g.elapsed < 30) {
+    const cue = g.queue[0],
+      body = { lane: 9 }
+    if (cue) {
+      const delta = g.elapsed + 1 / hz - cue.at - delay
+      if (delta < 0) hand = { x: cue.x - 0.16, y: cue.y }
+      else if (!fired.has(cue)) {
+        hand = { x: cue.x + 0.16, y: cue.y }
+        Object.assign(body, { lane: cue.lane, duck: true, reach: true })
+        fired.add(cue)
+      }
+    }
+    advance(g, 1 / hz, { mouse: hand }, body)
+  }
+  return g
+}
+const tickStart = performance.now()
+for (const id of ['rush', 'dash', 'tennis']) {
+  const samples = [30, 60, 120].map((hz) => simulate(id, hz, 0))
+  for (const sample of samples) assert.equal(sample.hits, sample.shots)
+  assert.equal(new Set(samples.map((g) => g.points)).size, 1)
+  console.log(
+    id,
+    samples.map((s) => s.points),
+    samples[1].shots,
+  )
+}
+console.log('18,900 game ticks, ms', Math.round(performance.now() - tickStart))
+assert(simulate('rush', 60, 0).shots > simulate('rush', 60, 0, true).shots)
+assert(simulate('rush', 60, 0.19, true).hits > 20)
+assert.equal(simulate('rush', 60, 0.28).hits, 0)
+g = game('dash')
+let old = 0
+for (let n = 0; n < 20; n++) {
+  let cue = chart(g)
+  assert(Math.abs(cue.lane - old) <= 1)
+  old = cue.lane
+}
