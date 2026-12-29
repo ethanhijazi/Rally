@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Rally • Motion Arcade</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11112a;color:white;font:16px system-ui;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:clamp(10px,3vw,32px);gap:14px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+b,h1,strong{font:italic 1000 clamp(24px,4vw,52px)/1 Arial,sans-serif;letter-spacing:-.06em}b{color:#dcff54;font-size:32px}
+button{cursor:pointer;font:bold 16px system-ui;border:none;color:#11112a;background:#dcff54;padding:12px 20px;border-radius:40px}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.98)}
+main{flex:1;position:relative;min-height:300px}canvas{display:block;width:100%;height:100%;border-radius:24px}#arena{position:absolute;touch-action:none;background:#252052}
+#lobby{position:absolute;inset:0;display:flex;gap:16px}
+.pick{flex:1;position:relative;overflow:hidden;background:#ff937f;text-align:left;border-radius:24px;padding:clamp(15px,3vw,46px);display:flex;flex-direction:column;justify-content:flex-end;align-items:start;gap:10px}
+.pick canvas{position:absolute;inset:0}.pick>*{z-index:1}.pick canvas{z-index:0}
+.pick span{background:#11112a;color:white;padding:10px 20px;border-radius:32px}
+#pitch{background:#63e6c0}footer{flex-wrap:wrap;color:#cbc9ec}#diag{flex:1;min-width:175px}#info{font-weight:700;color:white}
+#mini{width:128px;height:86px;background:#262449;border-radius:14px}
+video{position:absolute;width:1px;opacity:0;pointer-events:none}
+#end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#11112ade;border-radius:24px}
+[hidden]{display:none!important}#home{background:#393755;color:white}#hud{font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:650px){header{flex-wrap:wrap}header:has(#home:not([hidden])) b{display:none}#lobby{flex-direction:column;gap:10px}.pick{justify-content:center;padding-right:37%;gap:6px;font-size:14px}button{font-size:14px;padding:10px 13px}footer{font-size:14px}#mini{width:88px;height:74px}body{gap:10px}b{font-size:23px}#hud{font-size:14px}}
+</style>
+<header><b>/// RALLY</b><div id=hud>Motion arcade</div><button id=home hidden>Games</button><button id=cam>Start Camera</button></header>
+<main><canvas id=arena></canvas><div id=lobby>
+<button class=pick id=orchard><canvas></canvas><strong>Juice Jump</strong>Swipe through flying fruit.<span>Play · 30s</span></button>
+<button class=pick id=pitch><canvas></canvas><strong>Box Hero</strong>Block shots as the ring closes.<span>Play · 30s</span></button></div>
+<div id=end hidden><h1 id=result></h1><button id=again>Play again</button></div></main>
+<footer><canvas id=mini hidden></canvas><div id=diag><div id=info role=status>Camera off · Play with mouse, touch or arrow keys.</div><div id=guide>For motion play, step back until your whole body fits. Video stays on this device.</div></div></footer>
+<video muted playsinline id=feed></video><script src="game.js"></script></html>
