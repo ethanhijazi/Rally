@@ -1,0 +1,146 @@
+// Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
+import { tracker, startCamera, stopCamera, readPose, readHands } from './tracking.js'
+import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
+import { updateHolds, clearHands, restHands } from './hold.js'
+import { GAMES, LENGTH, game, newGame, forgetHands, gameFrame, poster } from './games.js'
+
+const $ = id => document.getElementById(id)
+const text = (el, s) => { if (el.textContent !== s) el.textContent = s }
+
+// lobby | calib | count | play | lost | paused | end
+let screen = 'lobby', clock = 0, seen = 0, missing = 0
+let mouse = { x: .5, y: .5 }
+const keys = new Set()
+
+function go(to) {
+  screen = to
+  document.body.dataset.screen = to
+  $('lobby').hidden = to !== 'lobby'
+  $('calib').hidden = to !== 'calib'
+  $('stage').hidden = to === 'lobby' || to === 'calib'
+  $('panel').hidden = to !== 'paused' && to !== 'end'
+  $('banner').classList.toggle('words', to === 'lost')
+  $('banner').hidden = to !== 'count' && to !== 'lost'
+  $('pause').hidden = to !== 'play'
+  restHands()
+  if (to === 'lobby') posters()
+}
+function posters() {
+  document.querySelectorAll('[data-game]').forEach(b => poster(b.querySelector('canvas'), b.dataset.game))
+}
+function status(message) {
+  document.body.classList.toggle('camera', tracker.ready)
+  text($('status'), message || (tracker.ready ? 'Raise a hand to choose' : 'Play with your whole body'))
+}
+
+/* ---------- Camera and setup ---------- */
+$('camera').onclick = async () => {
+  if (tracker.on) { stopCamera(); return status() }
+  setup()
+  try {
+    if (await startCamera(show, () => cameraGone('The camera was disconnected'))) {
+      $('calib-skip').disabled = false
+      status()
+    }
+  } catch (e) { go('lobby'); status(e.message) }
+}
+function setup() {
+  go('calib')
+  $('calib-skip').disabled = !tracker.ready
+  $('calib').classList.remove('good')
+  text($('calib-hint'), '')
+  beginCalibration(() => { go('lobby'); status() })
+}
+$('recalibrate').onclick = setup
+$('calib-skip').onclick = () => { go('lobby'); status() }
+$('calib-cancel').onclick = () => { stopCamera(); go('lobby'); status() }
+function cameraGone(message) {
+  stopCamera()
+  status(message)
+  if (screen === 'calib') go('lobby')
+  else if (['play', 'count', 'lost'].includes(screen)) pause()
+}
+
+/* ---------- Game flow ---------- */
+function play(id) {
+  newGame(id)
+  mouse = { x: .5, y: .5 }
+  countdown()
+}
+function countdown() { clock = 3; forgetHands(); go('count') }
+function pause() {
+  text($('panel-title'), 'Paused')
+  text($('panel-note'), GAMES[game.id].how)
+  text($('primary'), 'Resume')
+  go('paused')
+}
+function finish() {
+  text($('panel-title'), `${game.points} points`)
+  text($('panel-note'), `${game.hits} of ${game.shots} ${GAMES[game.id].noun}`)
+  text($('primary'), 'Play again')
+  go('end')
+}
+document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => play(b.dataset.game))
+$('primary').onclick = () => screen === 'end' ? play(game.id) : countdown()
+$('quit').onclick = () => go('lobby')
+$('pause').onclick = pause
+
+/* ---------- Mouse, touch and keyboard ---------- */
+const arena = $('arena')
+arena.onpointermove = arena.onpointerdown = e => { mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight } }
+onkeydown = e => {
+  if (e.key === 'Escape' && screen === 'play') pause()
+  if (e.key.startsWith('Arrow') && !$('stage').hidden) { keys.add(e.key); e.preventDefault() }
+}
+onkeyup = e => keys.delete(e.key)
+onblur = () => keys.clear()
+onresize = () => { if (screen === 'lobby') posters() }
+onpagehide = () => stopCamera()
+function manualHand(dt) {
+  for (const [key, axis, d] of [['Left', 'x', -1], ['Right', 'x', 1], ['Up', 'y', -1], ['Down', 'y', 1]])
+    if (keys.has('Arrow' + key)) mouse[axis] = Math.max(0, Math.min(1, mouse[axis] + dt * d * .85))
+  return { mouse }
+}
+
+/* ---------- Every frame ---------- */
+let last = 0
+function frame(t) {
+  requestAnimationFrame(frame)
+  const dt = Math.min(.1, Math.max(0, (t - last) / 1000))
+  last = t
+  if (!readPose(t)) cameraGone('Body tracking stopped')
+  const hands = tracker.ready ? readHands(t, dt) : manualHand(dt)
+  const present = Object.keys(hands).length > 0
+  seen = present ? seen + dt : 0
+  missing = present ? 0 : missing + dt
+
+  if (screen === 'calib') calibrationFrame(dt)
+  if (screen === 'lobby' && tracker.ready) drawMirror($('mini'))
+
+  if (screen === 'count') {
+    clock -= dt
+    if (missing > .7) go('lost')
+    else if (clock <= 0) go('play')
+    else { text($('banner-big'), String(Math.ceil(clock))); text($('banner-small'), GAMES[game.id].how) }
+  }
+  if (screen === 'play' && missing > .7) go('lost')
+  if (screen === 'lost') {
+    text($('banner-big'), 'Come back into view')
+    text($('banner-small'), 'The clock is stopped until the camera sees your hands')
+    if (seen > .6) countdown()
+  }
+  if (!$('stage').hidden) {
+    gameFrame(screen === 'play' && present ? dt : 0, hands)
+    text($('points'), String(game.points))
+    text($('time'), String(Math.ceil(LENGTH - game.elapsed)))
+    if (screen === 'play' && game.elapsed >= LENGTH) finish()
+  }
+
+  if (tracker.ready && ['lobby', 'play', 'paused', 'end'].includes(screen))
+    updateHolds(hands, t, dt, screen === 'play' ? { seconds: 1.6, quiet: true } : {})
+  else clearHands()
+}
+go('lobby')
+status()
+document.fonts.ready.then(posters)
+requestAnimationFrame(frame)
