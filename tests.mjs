@@ -19,3 +19,14 @@ for(let i=0;i<10000;i++){
 assert(out<raw*.25)
 assert.equal(f.at(168,.02),null)
 console.log('10k joint + gesture updates ms',Math.round(performance.now()-start),'jitter ratio',out/raw)
+import {init,chart,hits,advance} from './Rally/dist/js/arcade.js'
+const game=id=>{const g={id,elapsed:0,points:0,hits:0,shots:0};init(g);return g}
+let g=game('rush')
+advance(g,.1,{mouse:{x:.1,y:.6}},{})
+assert(!hits(g.queue[0],1,{mouse:{x:.45,y:.6}},g.paths,{}))
+advance(g,1.37,{mouse:{x:.45,y:.6}},{})
+assert.equal(g.points,15)
+advance(g,.01,{mouse:{x:.1,y:.6}},{})
+assert.equal(g.hits,1)
+assert(hits({kind:'DUCK',at:2},2,{}, {},{duck:true}))
+assert(Math.abs(g.queue[0].at-2.47)<1e-6)

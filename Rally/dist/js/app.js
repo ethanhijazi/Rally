@@ -12,10 +12,18 @@ const text = (el, s) => { if (el.textContent !== s) el.textContent = s }
 let screen = 'lobby', clock = 0, seen = 0, missing = 0
 let mouse = { x: .5, y: .5 }
 const keys = new Set()
+let denied=false
+const music=new Audio("./pulse.mp3")
+music.volume=.48
+$("mute").onclick=()=>{music.muted=!music.muted;$("mute").textContent=music.muted?"Sound off":"Sound on"}
 
 function go(to) {
   screen = to
+  if(to!=="play")music.pause()
+  else if(game.id==="rush"){denied=false;music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
   document.body.dataset.screen = to
+  if(to!=="play")music.pause()
+  else if(game.id==="rush"){denied=false;music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
   $('lobby').hidden = to !== 'lobby'
   $('calib').hidden = to !== 'calib'
   $('stage').hidden = to === 'lobby' || to === 'calib'
@@ -25,6 +33,11 @@ function go(to) {
   $('pause').hidden = to !== 'play'
   restHands()
   if (to === 'lobby') posters()
+}
+for(const [id,entry] of Object.entries(GAMES))if(entry.colors){
+ const el=document.createElement("button");el.dataset.game=id;el.dataset.hold=""
+ el.innerHTML=`<canvas></canvas><span class="name">${entry.name}</span><span class="how">${entry.how}</span>`
+ document.querySelector(".court").prepend(el)
 }
 function posters() {
   document.querySelectorAll('[data-game]').forEach(b => poster(b.querySelector('canvas'), b.dataset.game))
@@ -84,10 +97,12 @@ function cameraGone(message) {
 function play(id) {
   body.reset()
   newGame(id)
+  if(id==="rush"){music.play().catch(()=>{});music.pause()}
   mouse = { x: .5, y: .5 }
   countdown()
 }
 function countdown() { clock = 3; forgetHands(); go('count') }
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&screen==="play")pause()})
 function pause() {
   text($('panel-title'), 'Paused')
   text($('panel-note'), GAMES[game.id].how)
@@ -136,6 +151,7 @@ function frame(t) {
     text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck?"duck":tracker.body.reach?"reach":"neutral"} · ${r.setup}` : 'Camera off')
   }
   const hands = tracker.ready ? readHands() : manualHand(dt)
+  if(!tracker.ready)tracker.body={valid:true,duck:mouse.y>.71,reach:mouse.y<.3,lane:mouse.x<.35?-1:mouse.x>.65?1:0}
   const present = Object.keys(hands).length > 0
   seen = present ? seen + dt : 0
   missing = present ? 0 : missing + dt
@@ -156,7 +172,10 @@ function frame(t) {
     if (seen > .6) countdown()
   }
   if (!$('stage').hidden) {
-    gameFrame(screen === 'play' && present ? dt : 0, hands)
+    let step=screen==="play"&&present?dt:0
+    if(game.id==="rush"&&!music.paused){if(!step)music.pause();else step=Math.max(0,music.currentTime-game.elapsed)}
+    if(game.id==="rush"&&step&&music.paused&&game.elapsed<29.9&&!denied&&!music.error){music.currentTime=game.elapsed;music.play().catch(()=>{denied=true})}
+    gameFrame(step,hands)
     text($('points'), String(game.points))
     text($('time'), String(Math.ceil(LENGTH - game.elapsed)))
     if (screen === 'play' && game.elapsed >= LENGTH) finish()

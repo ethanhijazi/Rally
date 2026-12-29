@@ -1,9 +1,11 @@
+import {titles,init,advance,paint} from './arcade.js'
 // The two games: rules, targets and scoring. Screens and menus live in app.js.
 import * as art from './art.js'
 import { tracker, toScreen } from './tracking.js'
 
 export const LENGTH = 30
 export const GAMES = {
+  ...titles,
   juice: { name: 'Juice Jump', scene: 'orchard', noun: 'sliced', how: 'Swipe your hands through the fruit' },
   box: { name: 'Box Hero', scene: 'stadium', noun: 'saved', how: 'Cover the ball as the ring closes' },
 }
@@ -14,11 +16,12 @@ let targets = [], bits = [], pops = [], next = 0, prev = {}, trails = {}
 
 export function newGame(id) {
   Object.assign(game, { id, elapsed: 0, points: 0, hits: 0, shots: 0 })
+  if(titles[id])init(game)
   targets = []; bits = []; pops = []; next = 0
   forgetHands()
 }
 // After a pause a hand may reappear anywhere. That jump must not count as a swipe.
-export function forgetHands() { prev = {}; trails = {} }
+export function forgetHands() { game.paths={}; prev = {}; trails = {} }
 
 function chest(p) {
   if (![11, 12, 23, 24].every(i => p[i])) return null
@@ -34,6 +37,7 @@ function distance(x, y, a, b) {
 // Advances by dt seconds (0 = frozen) and draws. hands: { id: {x, y, angle} } in 0..1 screen units.
 export function gameFrame(dt, hands) {
   const [w, h] = art.fit(canvas), box = game.id === 'box'
+  if(titles[game.id]){if(dt)advance(game,dt,hands,tracker.body);else game.paths={};return paint(c,w,h,game,tracker.body)}
   const r = Math.max(30, Math.min(84, Math.min(w, h) * .085))
   const at = {}
   for (const [id, p] of Object.entries(hands)) at[id] = [p.x * w, p.y * h]
@@ -126,6 +130,7 @@ export function gameFrame(dt, hands) {
 export function poster(el, id) {
   const [w, h] = art.fit(el), k = el.getContext('2d')
   if (!w) return
+  if(titles[id])return paint(k,w,h,{id,elapsed:0},{},true)
   art.scene(k, GAMES[id].scene, w, h, true)
   const r = Math.min(w * .17, h * .19)
   if (id === 'juice') {
