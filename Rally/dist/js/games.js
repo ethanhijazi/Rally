@@ -15,7 +15,7 @@ export const game = { id: null, elapsed: 0, points: 0, hits: 0, shots: 0 }
 let targets = [], bits = [], pops = [], next = 0, prev = {}, trails = {}
 
 export function newGame(id) {
-  Object.assign(game, { id, elapsed: 0, points: 0, hits: 0, shots: 0 })
+  Object.assign(game, { id, elapsed: 0, points: 0, hits: 0, shots: 0, chain:0, longest:0, returned:null })
   if(titles[id])init(game)
   targets = []; bits = []; pops = []; next = 0
   forgetHands()
@@ -77,8 +77,10 @@ export function gameFrame(dt, hands) {
       const hit = box ? f >= .93 && Math.hypot(x - b[0], y - b[1]) < r * (id === 'chest' ? 2.1 : 1.65)
         : Math.hypot(b[0] - a[0], b[1] - a[1]) / dt > 150 && distance(x, y, a, b) < r * 1.2
       if (!hit) continue
-      game.points += 10; game.hits++
-      pops.push({ x, y, t: now, text: '+10' })
+      game.chain++
+      const gain=10+Math.min(10,Math.floor(game.chain/3)*2)
+      game.points+=gain; game.hits++
+      pops.push({ x, y, t: now, text: (game.chain%3===0?(box?'Wall! ':'Juicy! '):'')+'+'+gain })
       const cut = box ? Math.random() * 6 : Math.atan2(b[1] - a[1], b[0] - a[0])
       if (box) bits.push({ type: 'ball', x, y, t: now, vx: (x - b[0]) * 5 + (Math.random() - .5) * w * .5, vy: -h * .5 })
       else for (const side of [1, -1]) bits.push({ type: 'half', kind: o.kind, side, cut, x, y, t: now, vx: -Math.sin(cut) * side * r * 3.2, vy: Math.cos(cut) * side * r * 3.2 - h * .16 })
@@ -86,6 +88,7 @@ export function gameFrame(dt, hands) {
       return false
     }
     if (f < 1.04) return true
+    game.chain=0
     if (box) pops.push({ x, y, t: now, text: 'Goal', miss: true })
     return false
   })

@@ -9,3 +9,7 @@ Phase 4 • Prototype mirrored three-dot paddle and AI court returns. Tested wit
 Local Chromium QA loaded all five cards through the real entry. A 390 × 844 iframe with simulated time, touch events, mock audio clock and missing camera pose verified all five scoring and results, pause, resume, replay, return, lost state, 20 daily hits and 2.5 completed minutes. No recorded camera data. Audio pulse measured at 50 centiseconds using waveform onset autocorrelation. Real audio playback and device delay unverified.
 Benchmark on this machine took about 17–22 ms for 10,000 synthetic one-joint plus body updates. Stationary alternating ±0.002 jitter retained about 0.9% mean absolute error. Excludes model inference.
 Phase 5 • Add responsive arcade shelf with local profiles and daily progress. Tested with node tests.mjs. Next • Test Gentle lane shifts and music timing on Mac with iPhone camera.
+
+## Afterglow sprint
+Baseline 488e455 on dev/rally-overnight. Local branch dev/afterglow. See RALLY_VISION.md. Real player tests outstanding.
+Completed • Focus the match HUD and make lost tracking recoverable. Next • Rebuild cue rendering and difficulty.

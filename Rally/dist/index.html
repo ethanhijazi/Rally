@@ -72,15 +72,15 @@
 </section>
 
 <section id="stage" hidden>
-  <canvas id="arena"></canvas>
+  <canvas id="arena"></canvas><div id="progress"></div><span id="brand"></span>
   <div class="board">
     <div><span id="points">0</span><small>points</small></div>
     <div><span id="time">30</span><small>seconds</small></div>
   </div>
   <button id="pause" class="button" data-hold>Pause</button>
-  <div id="banner" role="status"><strong id="banner-big"></strong><span id="banner-small"></span></div>
+  <div id="banner" role="status"><b id="round-name"></b><strong id="banner-big"></strong><span id="banner-small"></span><button id="manual" class="button" hidden>Stop camera and continue</button></div>
   <div id="panel" role="status">
-    <h2 id="panel-title"></h2>
+    <b id="result-name"></b><h2 id="panel-title"></h2>
     <p id="panel-note"></p>
     <div class="actions">
       <button id="primary" class="button" data-hold></button>

@@ -167,3 +167,22 @@ footer>div{min-width:180px}
  #panel p{font-size:19px}
  #panel h2{font-size:38px}
 }
+/* Match HUD */
+#progress{position:absolute;top:0;width:100%;height:6px;background:var(--ball);transform-origin:left;pointer-events:none}
+.board{left:2vw;top:2.5vh;overflow:hidden;border-radius:16px;gap:1px}
+.board div{background:#07132bee;display:flex;align-items:baseline;gap:.45em;padding:10px 16px;min-width:0}
+.board span{font-size:clamp(25px,3.2vw,56px);font-weight:800}
+.board small{font-size:clamp(14px,1.24vw,22px)}
+#time.urgent{color:#ffae6d}
+#pause{top:2.5vh;right:2vw;min-height:48px;background:#07132bee}
+#brand,#round-name,#result-name{font-size:clamp(16px,1.55vw,30px);font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--ball)}
+#brand{position:absolute;left:50%;top:3vh;transform:translateX(-50%);pointer-events:none;background:#07132bcc;padding:8px 20px;border-radius:32px;white-space:nowrap}
+#banner,#panel{background:linear-gradient(160deg,#1d3158,#071129);border:1px solid #ffffff50;box-shadow:0 24px 90px #0007,0 0 0 100vmax #06091e55;border-radius:28px;max-height:94dvh;overflow:auto}
+#banner.words{pointer-events:auto}
+#banner span{font-size:clamp(19px,2vw,36px)}
+#panel h2{margin-top:18px}
+#panel .button{min-height:68px;font-size:clamp(17px,2vw,32px)}
+#panel p{font-size:clamp(18px,2vw,32px)}
+#panel .quiet{background:#ffffff18}
+@media(max-width:850px){#brand{display:none}.board div{padding:9px}.board small{font-size:13px}#banner{padding:22px}}
+@media(max-height:510px){#banner,#panel{padding:12px}#banner strong,#panel h2{font-size:42px}#panel p{margin:10px}#panel .button{min-height:48px}}

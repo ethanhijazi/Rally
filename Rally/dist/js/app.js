@@ -1,3 +1,6 @@
+import {unlock,impact} from './impact.js'
+document.addEventListener('pointerdown',unlock)
+document.addEventListener('keydown',unlock)
 import { result } from './records.js'
 import { feed, toScreen } from './tracking.js'
 import { paddle } from './paddle.js'
@@ -36,11 +39,16 @@ const music = new Audio('./pulse.mp3')
 music.volume = 0.48
 $('mute').onclick = () => {
   music.muted = !music.muted
+  $('mute').setAttribute('aria-pressed',String(!music.muted))
   $('mute').textContent = music.muted ? 'Sound off' : 'Sound on'
 }
 
 function go(to) {
   screen = to
+  $('manual').hidden=to!=='lost'
+  if(game.id){
+   for(const id of ['brand','round-name','result-name'])text($(id),GAMES[game.id].name)
+  }
   if (to !== 'play') music.pause()
   else if (game.id === 'rush') {
     denied = false
@@ -60,6 +68,8 @@ function go(to) {
   $('pause').hidden = to !== 'play'
   restHands()
   if (to === 'lobby') posters()
+  if(to==='lost')$('manual').focus({preventScroll:true})
+  if(to==='end'||to==='paused')$('primary').focus({preventScroll:true})
 }
 for (const [id, entry] of Object.entries(GAMES))
   if (entry.colors) {
@@ -153,7 +163,9 @@ function play(id) {
   mouse = { x: 0.5, y: 0.5 }
   countdown()
 }
+$('manual').onclick=()=>{stopCamera();status();countdown()}
 function countdown() {
+  missing=seen=0
   clock = 3
   forgetHands()
   go('count')
@@ -227,7 +239,7 @@ arena.onpointermove = arena.onpointerdown = (e) => {
   mouse = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }
 }
 onkeydown = (e) => {
-  if (e.key === 'Escape' && screen === 'play') pause()
+  if(e.key==='Escape'&&['count','lost','play'].includes(screen))pause()
   if (e.key === 't' && !e.metaKey && !e.ctrlKey) $('readout').hidden = !$('readout').hidden
   if (e.key.startsWith('Arrow') && !$('stage').hidden) {
     keys.add(e.key)
@@ -307,7 +319,11 @@ function frame(t) {
     else if (clock <= 0) go('play')
     else {
       text($('banner-big'), String(Math.ceil(clock)))
-      text($('banner-small'), GAMES[game.id].how)
+      text($('banner-small'), tracker.ready ? GAMES[game.id].how : ({
+      rush:'Swipe through rings • move low for bars',
+      dash:'Move sideways • high for stars, low for bars',
+      tennis:'Swipe across the ball toward an open corner'
+    })[game.id]||GAMES[game.id].how)
     }
   }
   if (screen === 'play' && missing > 0) forgetHands()
@@ -336,7 +352,15 @@ function frame(t) {
         denied = true
       })
     }
-    gameFrame(step, hands)
+    const before=game.hits
+    gameFrame(step,hands)
+    if(game.hits>before){
+      if(!music.muted)impact(game.id)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        $('points').animate?.([{transform:'scale(1.2)',color:'#dcff54'},{transform:'scale(1)'}],{duration:210})
+    }
+    $('progress').style.transform='scaleX('+Math.max(0,1-game.elapsed/LENGTH)+')'
+    $('time').classList.toggle('urgent',game.elapsed>=25)
     text($('points'), String(game.points))
     text($('time'), String(Math.ceil(LENGTH - game.elapsed)))
     if (screen === 'play' && game.elapsed >= LENGTH) finish()
