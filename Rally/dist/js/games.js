@@ -1,3 +1,4 @@
+import {lantern,launch,drift,lake} from './lantern.js'
 import {titles,init,advance,paint,chart} from './arcade.js'
 // The two games: rules, targets and scoring. Screens and menus live in app.js.
 import * as art from './art.js'
@@ -5,7 +6,7 @@ import { tracker, toScreen } from './tracking.js'
 
 export const LENGTH = 30
 export const GAMES = {
-  ...titles,
+  ...titles,glow:lantern,
   juice: { name: 'Juice Jump', scene: 'orchard', noun: 'sliced', how: 'Swipe your hands through the fruit' },
   box: { name: 'Box Hero', scene: 'stadium', noun: 'saved', how: 'Cover the ball as the ring closes' },
 }
@@ -20,7 +21,8 @@ export function newGame(id,plan={}) {
   Object.assign(game,{fixed:false,draw:Math.random,missed:null,start:0,end:LENGTH,queue:[]},plan)
   targets = []; bits = []; pops = []; next = 0
   game.elapsed=game.start
-  if(game.start>0){
+  if(id==='glow')launch(game)
+  else if(game.start>0){
     if(titles[id]){
       while(game.next<game.start+.65)chart(game)
     }else{
@@ -49,6 +51,10 @@ function distance(x, y, a, b) {
 // Advances by dt seconds (0 = frozen) and draws. hands: { id: {x, y, angle} } in 0..1 screen units.
 export function gameFrame(dt, hands) {
   const [w, h] = art.fit(canvas), box = game.id === 'box'
+  if(game.id==='glow'){
+    if(dt)drift(game,dt,hands)
+    return lake(c,w,h,game,hands)
+  }
   if(titles[game.id]){if(dt)advance(game,dt,hands,tracker.body);else game.paths={};return paint(c,w,h,game,tracker.body)}
   const r = Math.max(30, Math.min(84, Math.min(w, h) * .085))
   const at = {}

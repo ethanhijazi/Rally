@@ -9,7 +9,7 @@ export function sequence(seed) {
   }
 }
 export function fixture(seed, id) {
-  const key = (seed + Math.imul(route.indexOf(id) + 1, 2654435761)) >>> 0
+  const key = (seed + Math.imul(id === 'glow' ? 6 : route.indexOf(id) + 1, 2654435761)) >>> 0
   return { fixed: true, seed: key % 9, draw: sequence(key) }
 }
 export function createMatch(names, event, seed) {
@@ -21,7 +21,7 @@ export function createMatch(names, event, seed) {
     new Set(players.map((p) => p.name.toLowerCase())).size !== players.length
   )
     throw Error('Choose 2 to 4 different player names.')
-  if (![...route, 'cup'].includes(event)) throw Error('Choose a game.')
+  if (![...route, 'glow', 'cup'].includes(event)) throw Error('Choose a game.')
   return { players, event, seed, index: 0, round: 0, games: event === 'cup' ? route : [event] }
 }
 export function submit(match, game) {

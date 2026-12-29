@@ -8,6 +8,7 @@ export function segment(miss) {
   return { start, end: start + 10 }
 }
 export const tips = {
+  glow: 'Follow the large gold light with either hand or the pointer. Stay inside until the outline fills. Watch for a preview dot before the next light.',
   juice: 'Sweep sideways through fruit near the top of its arc. A still hand will not slice.',
   box: 'Cover the ball and hold until the ring closes. Use either hand or your chest.',
   rush: 'Slice when the arcs close. Left hand for L, right for R. Bend gently for a bar, or move the pointer low.',
@@ -27,7 +28,7 @@ export function training(games, start) {
   const $ = (id) => document.getElementById(id)
   const dialog = $('lesson'),
     select = $('drill-game')
-  for (const id of route) select.add(new Option(games[id].name, id))
+  for (const id of [...route, 'glow']) select.add(new Option(games[id].name, id))
   select.onchange = () => {
     $('lesson-tip').textContent = tips[select.value]
   }

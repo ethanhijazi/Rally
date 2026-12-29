@@ -179,12 +179,35 @@ assert.equal(segment(29).start, 20)
 assert.equal(segment(0.1).end, 10)
 assert.equal(award({ id: 'tennis', winners: 3, hits: 3, shots: 12 }), 'Open court')
 assert.equal(award({ id: 'box', hits: 0, shots: 0 }), '')
-import {stamp,tooOld,scalePoint} from './Rally/dist/js/timing.js'
-assert(tooOld(1000,stamp(700,1000).time))
-assert(!tooOld(1000,stamp(751,1000).time))
-assert.equal(stamp(undefined,1000).source,'callback')
-assert.equal(stamp(1200,1000).time,1000)
-assert(tooOld(1000,null))
-const box={l:0,r:1,t:0,b:1}
-assert.equal(scalePoint({x:.7,y:.5},box,1.5).y,.5)
-assert(Math.abs(scalePoint({x:.7,y:.5},box,1.5).x-.8)<.001)
+import { stamp, tooOld, scalePoint } from './Rally/dist/js/timing.js'
+assert(tooOld(1000, stamp(700, 1000).time))
+assert(!tooOld(1000, stamp(751, 1000).time))
+assert.equal(stamp(undefined, 1000).source, 'callback')
+assert.equal(stamp(1200, 1000).time, 1000)
+assert(tooOld(1000, null))
+const box = { l: 0, r: 1, t: 0, b: 1 }
+assert.equal(scalePoint({ x: 0.7, y: 0.5 }, box, 1.5).y, 0.5)
+assert(Math.abs(scalePoint({ x: 0.7, y: 0.5 }, box, 1.5).x - 0.8) < 0.001)
+import { light, launch, drift } from './Rally/dist/js/lantern.js'
+for (const hz of [30, 60, 120]) {
+  for (const follow of [true, false]) {
+    const g = {
+      start: 0,
+      elapsed: 0,
+      end: 30,
+      hits: 0,
+      shots: 0,
+      points: 0,
+      chain: 0,
+      seed: 4,
+      fixed: true,
+    }
+    launch(g)
+    for (let i = 0; i < 30 * hz; i++) {
+      drift(g, 1 / hz, follow ? { pointer: light(g.seed, g.current, g.elapsed - g.current * 3) } : {})
+    }
+    assert.equal(g.shots, 10)
+    assert.equal(g.hits, follow ? 10 : 0)
+  }
+}
+assert.equal(createMatch(['A', 'B'], 'glow', 1).games[0], 'glow')

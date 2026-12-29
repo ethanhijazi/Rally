@@ -263,7 +263,7 @@ dialog option{background:#1a2751}
 #invalid{color:#ffc49f}
 #ladder{display:grid;gap:7px;list-style:none}
 #ladder li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff1;padding:10px 14px;border-radius:12px;font-weight:700;overflow-wrap:anywhere}
-#ladder li:first-child{background:#dcff54;color:#101939}
+#ladder li[aria-current],.showcase #ladder li:first-child{background:#dcff54;color:#101939}
 #ladder li span{font-variant-numeric:tabular-nums;white-space:nowrap}
 #night.showcase #ladder li:first-child{font-size:1.3em;padding-block:20px}
 @media(max-width:760px){#party{order:5;flex:1 0 40%}}
@@ -282,3 +282,18 @@ dialog option{background:#1a2751}
 .tv dialog{width:min(760px,94vw);font-size:clamp(19px,1.9vw,38px)}
 #readout{font-size:clamp(14px,1.22vw,22px);border-radius:10px 10px 0 0}
 @media(max-width:640px){.tv .court{grid-template-rows:repeat(3,230px);min-height:706px}}
+#glow{background:linear-gradient(115deg,#582f77,#963f65);color:#ffecaa}
+#medals:empty{display:none}
+@media(max-width:640px){.training #today{flex-basis:100%}.training #glow{flex:1}}
+@media(max-width:760px){
+ #lobby footer{order:-1;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center}
+ #lobby header{order:-2}
+ #lobby .note{font-size:14px}
+ #lobby footer #status{font-size:16px}
+ #lobby footer>div{min-width:0}
+ #mini{border-radius:12px}
+ #lobby #camera,#lobby #recalibrate{white-space:normal;font-size:14px}
+ #lobby #daily{padding-bottom:20px}
+}
+#brand,#round-name,#result-name{max-width:94vw;overflow-wrap:anywhere}
+#brand{max-width:42vw;overflow:hidden;text-overflow:ellipsis}

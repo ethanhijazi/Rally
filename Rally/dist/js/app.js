@@ -100,7 +100,9 @@ function go(to) {
   restHands()
   if (to === 'lobby') {
     posters()
-    if (game.id) document.querySelector('[data-game="' + game.id + '"]')?.focus({ preventScroll: true })
+    if (game.id === 'glow') $('glow').focus({ preventScroll: true })
+    else if (game.id)
+      document.querySelector('[data-game="' + game.id + '"]')?.focus({ preventScroll: true })
   }
   if (to === 'lost') $('manual').focus({ preventScroll: true })
   if (to === 'end' || to === 'paused') $('primary').focus({ preventScroll: true })
@@ -120,6 +122,7 @@ $('options').onclick = () => {
   posters()
 }
 $('calm').onchange = () => document.body.classList.toggle('calm', $('calm').checked)
+$('glow').onclick = () => play('glow')
 $('cup').onclick = () => {
   cup = { marks: [], total: 0, next: route[0] }
   play(cup.next)
@@ -294,6 +297,7 @@ function records(round) {
     }
     text(badge, 'Best ' + (data.best?.[b.dataset.game] || 0))
   }
+  text($('glow-best'), data.best?.glow ? ' · ' + data.best.glow : '')
   text($('cup-best'), data.cup ? 'Best ' + data.cup + ' / 500' : '5 × 30 sec')
   return { saved, oldBest, lastCup, earned: earned ? badge : null }
 }
@@ -430,7 +434,12 @@ function frame(t) {
     game.side = tracker.body.side
     hands = game.side ? { [game.side]: hands[game.side] } : {}
   }
-  if (!tracker.lagging && $('tag').checked && tracker.ready && (screen === 'lobby' || game.id === 'tennis')) {
+  if (
+    !tracker.lagging &&
+    $('tag').checked &&
+    tracker.ready &&
+    (screen === 'lobby' || game.id === 'tennis')
+  ) {
     const marker = paddle(feed, t)
     text(
       $('signal'),
@@ -495,12 +504,14 @@ function frame(t) {
   if (screen === 'play' && missing > 0) forgetHands()
   if (screen === 'play' && missing > 0.7) go('lost')
   if (screen === 'lost') {
-    text($('banner-big'), tracker.lagging?'Camera delayed':'Come back into view')
+    text($('banner-big'), tracker.lagging ? 'Camera delayed' : 'Come back into view')
     text(
       $('banner-small'),
-      tracker.lagging?'Paused • Waiting for a fresh frame':!game.assisted && (game.id === 'dash' || game.queue?.[0]?.kind === 'DUCK')
-        ? 'Clock paused • Show shoulders and hips'
-        : 'Clock paused • Show a hand in the frame',
+      tracker.lagging
+        ? 'Paused • Waiting for a fresh frame'
+        : !game.assisted && (game.id === 'dash' || game.queue?.[0]?.kind === 'DUCK')
+          ? 'Clock paused • Show shoulders and hips'
+          : 'Clock paused • Show a hand in the frame',
     )
     if (seen > 0.6) countdown()
   }
@@ -547,10 +558,13 @@ function frame(t) {
     updateHolds(hands, t, dt, screen === 'play' ? { seconds: 1.6, quiet: true } : {})
   else clearHands()
 }
-$('range').onchange=()=>{tracker.gain=Number($('range').value);restHands()}
-$('tv').onchange=()=>{
-  document.body.classList.toggle('tv',$('tv').checked)
-  $('tv-tip').hidden=!$('tv').checked
+$('range').onchange = () => {
+  tracker.gain = Number($('range').value)
+  restHands()
+}
+$('tv').onchange = () => {
+  document.body.classList.toggle('tv', $('tv').checked)
+  $('tv-tip').hidden = !$('tv').checked
   posters()
 }
 $('stats').onclick = () => {

@@ -41,3 +41,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Reject stale poses and expose camera and worker timing separately
 Keep one job in flight with a latest-frame slot. Drop captures and results aged 250 ms or more. Stats distinguishes callback age from capture age and worker cost. Injected 360 ms worker delay triggered Camera delayed and recovered, followed by occlusion and manual stop. Added compact hand travel and TV view with clear-space guidance.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Guide Lantern Drift with precision holds and verify Rally Night
+A calm precision event rewards steady aim with a light over a lake. Keep the five-game Cup unchanged. Inspected desktop and phone lobby, handoff and lake. Chromium passed the local suite including simulated wrist, keyboard, pointer and touch, party turns and daily retries after fixing a missing impact filter value. Blank-frame CPU model median 39.6 ms here is not player latency.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

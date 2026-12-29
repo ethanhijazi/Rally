@@ -34,3 +34,13 @@ Stand centered with clear space. Stop and rest as needed. A lost player can retu
 ## Browser regression
 
 Optional developer check with Python Playwright and its Chromium browser installed: run `python3 smoke.py` from the root. This uses a temporary loopback server, synthetic camera input, a separate blank-frame model test and a deterministic mock clock. No real camera or saved browser profile is used. Screenshots are disabled by default. Set RALLY_SHOTS=1 to capture lobby layouts locally. See RALLY_VISION.md for benchmark scope.
+
+## Rally Night
+
+Choose Rally Night for two to four people sharing a screen. Enter different nicknames and choose one game or House Cup. Keep one person in camera view. Rest between turns and press Ready when the next player is in place. Everyone plays the same course for 30 seconds per game. Accuracy is worth up to 100 per game. Rematch rotates the starting player. Party names and standings stay in the tab and disappear on reload.
+
+Try Lantern Drift for a slower round. Guide either wrist, the pointer, touch or arrow keys into the light and hold until it fills. Play it alone, in Practice or as a single Rally Night event. The five-game Cup stays the same.
+
+Practice gives ten-second sections with movement tips. Today offers a repeatable course and an accuracy goal based on the local date. After missing a target there, choose Practice last miss to revisit that section. Practice and party turns do not change solo records.
+
+For a smaller reach, open Setup and try Short or Compact hand travel. TV view enlarges cues on the current display. Connect a larger display separately if desired. Keep the camera centered and clear space around the player. If the video stalls, let tracking recover or stop the camera to continue manually.

@@ -64,6 +64,26 @@ async () => {
     ensure(game.shots===shots&&solo===JSON.stringify(localStorage),'repeat')
     click('quit')
   }
+  const {light}=await import('./js/lantern.js')
+  click('glow');tick(32)
+  for(let n=0;n<300;n++){
+    const target=light(game.seed,game.current,game.elapsed%3)
+    $('arena').dispatchEvent(new PointerEvent('pointermove',{clientX:target.x*innerWidth,clientY:target.y*innerHeight,pointerType:n%2?'mouse':'touch'}))
+    tick(1)
+  }
+  ensure(game.hits===10&&game.shots===10,'lantern contact')
+  click('primary');tick(32)
+  let x=.5,y=.5
+  for(let n=0;n<65;n++){
+    const p=light(game.seed,game.current,game.elapsed%3)
+    const dx=Math.abs(p.x-x)>.05?Math.sign(p.x-x):0,dy=Math.abs(p.y-y)>.05?Math.sign(p.y-y):0
+    const keys=[dx<0?'ArrowLeft':dx>0?'ArrowRight':'',dy<0?'ArrowUp':dy>0?'ArrowDown':''].filter(Boolean)
+    keys.forEach(key=>dispatchEvent(new KeyboardEvent('keydown',{key})));tick(1)
+    keys.forEach(key=>dispatchEvent(new KeyboardEvent('keyup',{key})))
+    x+=dx*.085;y+=dy*.085
+  }
+  ensure(game.hits>0,'lantern keys')
+  click('pause');click('quit')
   click('today');tick(335)
   ensure(!$('retry-part').hidden,'miss prompt')
   const last=game.missed

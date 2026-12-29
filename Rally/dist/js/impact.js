@@ -18,7 +18,8 @@ export function impact(id) {
     volume = context.createGain()
   source.buffer = noise
   filter.type = 'bandpass'
-  filter.frequency.value = { box: 320, juice: 3600, rush: 2250, dash: 1350, tennis: 690 }[id]
+  filter.frequency.value =
+    { box: 320, juice: 3600, rush: 2250, dash: 1350, tennis: 690, glow: 1020 }[id] ?? 800
   const t = context.currentTime
   volume.gain.setValueAtTime(0.001, t)
   volume.gain.exponentialRampToValueAtTime(0.32, t + 0.003)

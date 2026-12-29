@@ -50,6 +50,7 @@ export function party(games, play, exit) {
       ...ranked.map((p) => {
         const row = document.createElement('li'),
           score = document.createElement('span')
+        if (id && p.name === current.name) row.setAttribute('aria-current', 'true')
         row.textContent = (id ? '' : p.rank + '  ') + p.name
         score.textContent = p.score + ' / ' + (id ? p.marks.length * 100 : match.games.length * 100)
         if (!p.marks.length) score.textContent = p.name === current.name ? 'Up next' : 'Waiting'

@@ -59,6 +59,10 @@ def run():
           postMessage(data){
             data.picture?.close()
             const points=Array.from({length:33},(_,i)=>({x:i%2?.58:.42,y:i>20?.7:.4,visibility:1}))
+            if(window.spot){
+              const p=window.spot()
+              for(const i of [15,16,19,20])points[i]={x:1-(.18+.64*p.x),y:.16+.64*p.y,visibility:1}
+            }
             setTimeout(()=>this.onmessage({data:{type:data.picture?'pose':'ready',
                 points:window.occluded?null:points,time:data.time,cost:2,setup:'fixture'}}),window.slow?360:3)
           }
@@ -81,6 +85,15 @@ def run():
         page.locator('#assist').check()
         page.locator('#camera').click()
         page.wait_for_selector('body.camera[data-screen=lobby]',timeout=6000)
+        page.evaluate("""async()=>{
+          const {game}=await import('./js/games.js'),{light}=await import('./js/lantern.js')
+          window.spot=()=>light(game.seed||0,game.current||0,game.elapsed%3)
+        }""")
+        page.locator('#glow').click()
+        page.wait_for_function("Number(document.getElementById('points').textContent)>0",timeout=8500)
+        page.evaluate("window.spot=null")
+        page.keyboard.press('Escape')
+        page.locator('#quit').click()
         page.locator('[data-game=dash]').click()
         page.wait_for_selector('body[data-screen=play]',timeout=5000)
         # Verify that old frames cannot control a turn.
