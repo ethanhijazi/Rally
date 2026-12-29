@@ -1,0 +1,95 @@
+// Three-step setup: stand in view, arms wide, hands up. Produces the box your hands can reach,
+// which is then stretched over the whole screen.
+import { tracker, feed, palm, LEFT, RIGHT } from './tracking.js'
+import { fit, bones } from './art.js'
+
+const STEPS = [
+  { title: 'Stand where the camera can see you', hold: 1 },
+  { title: 'Stretch both arms out wide', hold: .8 },
+  { title: 'Now reach both hands up high', hold: .8 },
+]
+const EDGE = .08 // the screen edge sits a little inside full reach, so nobody has to strain
+
+const $ = id => document.getElementById(id)
+let step = 0, held = 0, waited = 0, reach = {}, done = null
+
+export function beginCalibration(onDone) {
+  step = held = waited = 0
+  reach = {}
+  done = onDone
+  show('Starting the camera')
+}
+export function show(text) { set($('calib-title'), text) }
+const set = (el, text) => { if (el.textContent !== text) el.textContent = text }
+
+// Checks the current step. Returns { ok, hint }.
+function check() {
+  const p = tracker.pose, a = tracker.aspect
+  const [ls, rs, lh, rh] = [11, 12, 23, 24].map(i => p[i])
+  if (!ls || !rs) return { hint: 'Looking for you' }
+  const width = Math.hypot(rs.x - ls.x, (rs.y - ls.y) / a)
+  const unit = width * a // shoulder width measured in screen heights
+  const mid = (ls.x + rs.x) / 2, top = (ls.y + rs.y) / 2
+  const left = palm(p, LEFT), right = palm(p, RIGHT)
+
+  if (step === 0) {
+    if (width > .23 || unit > .32 || !lh || !rh) return { hint: 'Take a step back' }
+    if (unit < .08) return { hint: 'Come a little closer' }
+    if (mid < .36) return { hint: 'Step to your right' }
+    if (mid > .64) return { hint: 'Step to your left' }
+    if (top < unit * 1.2) return { hint: 'Tilt your screen back a little' }
+    reach.b = (lh.y + rh.y) / 2
+    return { ok: true, hint: 'Good spot, stay there' }
+  }
+  if (!left || !right) return { hint: waited > 4 ? 'Step back so both hands stay in the picture' : 'Show both hands' }
+  if (step === 1) {
+    const out = width * 1.05, level = unit * 1.1
+    if (left.x > ls.x - out || right.x < rs.x + out) return { hint: 'Wider' }
+    if (Math.abs(left.y - ls.y) > level || Math.abs(right.y - rs.y) > level) return { hint: 'Keep them at shoulder height' }
+    reach.l = Math.min(reach.l ?? 1, left.x)
+    reach.r = Math.max(reach.r ?? 0, right.x)
+    return { ok: true, hint: 'Hold it' }
+  }
+  if (Math.max(left.y, right.y) > top - unit * .9) return { hint: 'Higher' }
+  reach.t = Math.min(reach.t ?? 1, Math.max(0, left.y), Math.max(0, right.y))
+  return { ok: true, hint: 'Hold it' }
+}
+
+export function calibrationFrame(dt) {
+  drawMirror()
+  if (!tracker.ready || !done) return
+  const { ok, hint } = check()
+  waited += dt
+  held = Math.max(0, held + (ok ? dt : -dt * 2))
+  show(STEPS[step].title)
+  set($('calib-hint'), hint)
+  $('calib').classList.toggle('good', !!ok)
+  document.querySelectorAll('#calib-steps li').forEach((li, i) => {
+    li.dataset.state = i < step ? 'done' : i === step ? 'now' : 'next'
+    li.style.setProperty('--p', i < step ? 1 : i === step ? Math.min(1, held / STEPS[i].hold) : 0)
+  })
+  if (held < STEPS[step].hold) return
+  held = waited = 0
+  if (++step < STEPS.length) return
+  const w = reach.r - reach.l, h = reach.b - reach.t
+  tracker.box = { l: reach.l + w * EDGE, r: reach.r - w * EDGE, t: reach.t + h * EDGE, b: reach.b }
+  const finish = done
+  done = null
+  finish()
+}
+
+// Mirrored camera picture with the tracked body on top, cropped to fill.
+export function drawMirror(canvas = $('mirror')) {
+  const [w, h] = fit(canvas), c = canvas.getContext('2d')
+  c.fillStyle = '#0f2540'
+  c.fillRect(0, 0, w, h)
+  if (!w || feed.readyState < 2) return
+  const s = Math.max(w / feed.videoWidth, h / feed.videoHeight)
+  const vw = feed.videoWidth * s, vh = feed.videoHeight * s, x = (w - vw) / 2, y = (h - vh) / 2
+  c.save()
+  c.translate(w, 0)
+  c.scale(-1, 1)
+  c.drawImage(feed, x, y, vw, vh)
+  c.restore()
+  bones(c, tracker.pose, p => [x + p.x * vw, y + p.y * vh], Math.max(2, w * .006))
+}
