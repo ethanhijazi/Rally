@@ -43,3 +43,18 @@ export class Body {
   }
 }
 export const body = new Body()
+
+// Pick a single wrist for seated play. Keep it until lost, even when hands cross.
+export function assist(hands, last) {
+  const side = hands[last] ? last : Object.keys(hands)[0]
+  const p = hands[side]
+  if (!p) return { valid: false, events: [] }
+  return {
+    side,
+    valid: true,
+    events: [],
+    lane: p.x < 0.35 ? -1 : p.x > 0.65 ? 1 : 0,
+    reach: p.y < 0.3,
+    duck: p.y > 0.71,
+  }
+}

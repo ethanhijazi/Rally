@@ -6,7 +6,7 @@ document.addEventListener('keydown', unlock)
 import { result } from './records.js'
 import { feed, toScreen } from './tracking.js'
 import { paddle } from './paddle.js'
-import { body } from './body.js'
+import { body, assist } from './body.js'
 // Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
 import {
   tracker,
@@ -58,6 +58,7 @@ function go(to) {
           GAMES[game.id].name,
       )
   }
+  if (to === 'paused' || to === 'end' || to === 'lost') forgetHands()
   if (to !== 'play') music.pause()
   else if (game.id === 'rush') {
     denied = false
@@ -76,7 +77,10 @@ function go(to) {
   $('banner').hidden = to !== 'count' && to !== 'lost'
   $('pause').hidden = to !== 'play'
   restHands()
-  if (to === 'lobby') posters()
+  if (to === 'lobby') {
+    posters()
+    if (game.id) document.querySelector('[data-game="' + game.id + '"]')?.focus({ preventScroll: true })
+  }
   if (to === 'lost') $('manual').focus({ preventScroll: true })
   if (to === 'end' || to === 'paused') $('primary').focus({ preventScroll: true })
 }
@@ -175,6 +179,8 @@ function cameraGone(message) {
 /* ---------- Game flow ---------- */
 function play(id) {
   body.reset()
+  game.side = null
+  game.assisted = $('assist').checked
   newGame(id)
   game.gentle = $('effort').selectedIndex === 0
   game.calm = matchMedia('(prefers-reduced-motion: reduce)').matches || $('calm').checked
@@ -197,7 +203,7 @@ function countdown() {
   go('count')
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && screen === 'play') pause()
+  if (document.hidden && ['play', 'count', 'lost'].includes(screen)) pause()
 })
 function pause() {
   text($('panel-title'), 'Paused')
@@ -288,6 +294,7 @@ arena.onpointermove = arena.onpointerdown = (e) => {
 }
 onkeydown = (e) => {
   if (e.key === 'Escape' && ['count', 'lost', 'play'].includes(screen)) pause()
+  if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.repeat) $('mute').click()
   if (e.key === 't' && !e.metaKey && !e.ctrlKey) $('readout').hidden = !$('readout').hidden
   if (e.key.startsWith('Arrow') && !$('stage').hidden) {
     keys.add(e.key)
@@ -329,7 +336,12 @@ function frame(t) {
         : 'Camera off',
     )
   }
-  const hands = tracker.ready ? readHands() : manualHand(dt)
+  let hands = tracker.ready ? readHands() : manualHand(dt)
+  if (tracker.ready && game.assisted && ['count', 'play', 'lost'].includes(screen)) {
+    tracker.body = assist(hands, game.side)
+    game.side = tracker.body.side
+    hands = game.side ? { [game.side]: hands[game.side] } : {}
+  }
   if ($('tag').checked && tracker.ready && (screen === 'lobby' || game.id === 'tennis')) {
     const marker = paddle(feed, t)
     text(
@@ -360,6 +372,19 @@ function frame(t) {
 
   if (screen === 'calib') calibrationFrame(dt)
   if (screen === 'lobby' && tracker.ready) drawMirror($('mini'))
+  if (screen === 'count' && tracker.ready) {
+    const available = Object.keys(hands).length
+    text(
+      $('ready'),
+      game.assisted
+        ? 'One-hand assist • ' + (available ? 'Locked' : 'Show a wrist')
+        : game.id === 'dash'
+          ? tracker.body.valid
+            ? 'Centered • small steps'
+            : 'Stand centered • hips in view'
+          : available + ' hands in view',
+    )
+  } else text($('ready'), '')
 
   if (screen === 'count') {
     clock -= dt
@@ -369,7 +394,7 @@ function frame(t) {
       text($('banner-big'), String(Math.ceil(clock)))
       text(
         $('banner-small'),
-        tracker.ready
+        tracker.ready && !game.assisted
           ? GAMES[game.id].how
           : {
               rush: 'Swipe through rings • move low for bars',
@@ -383,7 +408,12 @@ function frame(t) {
   if (screen === 'play' && missing > 0.7) go('lost')
   if (screen === 'lost') {
     text($('banner-big'), 'Come back into view')
-    text($('banner-small'), 'The clock is stopped until the camera sees you again')
+    text(
+      $('banner-small'),
+      !game.assisted && (game.id === 'dash' || game.queue?.[0]?.kind === 'DUCK')
+        ? 'Clock paused • Show shoulders and hips'
+        : 'Clock paused • Show a hand in the frame',
+    )
     if (seen > 0.6) countdown()
   }
   if (!$('stage').hidden) {
@@ -406,7 +436,9 @@ function frame(t) {
       })
     }
     const before = game.hits
-    gameFrame(step, hands)
+    // Audio timestamps can repeat across display frames. Keep the last
+    // valid swipe path until the clock actually advances.
+    if (step || screen !== 'play' || !present) gameFrame(step, hands)
     if (game.hits > before) {
       if (!music.muted) impact(game.id)
       if (!game.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches)

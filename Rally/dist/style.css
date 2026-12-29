@@ -240,3 +240,12 @@ header .quiet[aria-expanded=true]{background:var(--ball);color:var(--ink)}
  #cup svg{height:51%;top:29%}
  header .button,header select{font-size:14px;padding:4px 6px}
 }
+#ready{color:var(--ball);font-size:clamp(16px,1.5vw,26px)}
+#ready:empty{display:none}
+#settings input{accent-color:#dcff54;width:18px;height:18px;vertical-align:middle}
+#settings label{cursor:pointer;min-height:42px;display:flex;gap:8px;align-items:center}
+#calib{background:linear-gradient(135deg,#0f2540,#142451)}
+#calib .coach{padding:clamp(14px,2vw,32px);gap:12px}
+#calib-steps{margin:0}
+#calib .coach>p:first-child{font-size:16px;color:var(--soft)}
+#calib .coach h2{font-size:clamp(26px,3vw,48px)}

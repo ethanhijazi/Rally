@@ -18,3 +18,11 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Launch House Cup and add local browser regression coverage
 Five 30-second rounds contribute up to 100 each based on accuracy. Confirm between rounds to rest. Setup folds away, and the same four profiles retain Cup bests. Chromium scored all five, exercised denial, loss and manual recovery, replay, profile switching and reload. Reviewed screenshots at laptop and phone sizes. Full CPU worker on 12 blank frames after 8 warm-ups had median 41.9 ms, detector only.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+
+## Review notes
+The second visual pass covered all five games, laptop and phone lobby layouts. At 320 px, labels overlapped poster art, so the compact layout now allows taller tiles and a shorter wordmark. Calm visuals limits decorative motion without hiding play cues. On the real local Chromium entry, an unmuted MP3 playback sample read 1.926 seconds alongside 1.914 seconds in the game. A single snapshot shows clock coupling only. It says nothing about speaker, camera or player latency.
+
+Remaining playtest • Start with Gentle on a Mac. Try one House Cup with a camera, compare left/right beat contacts and the first late shot, leave and return to frame, then play one seated Dash. Only after testing wrist play, check the paper marker on a soft paddle in good light. Test Continuity Camera separately. No physical devices, player footage, Safari or real sound output were used in automated QA.
+## Enable seated one-hand play and validate the camera lifecycle
+Support directional wrist controls and a short one-hand setup. Fit the entire camera image in calibration. Discard stale marker frames and keep swipe paths across repeated audio timestamps. Synthetic stream and landmark tests confirmed setup, loss, reacquisition, manual fallback and stream release.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

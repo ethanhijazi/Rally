@@ -18,6 +18,7 @@
   </header>
   <div id="settings" hidden>
     <label>Movement <select id="effort"><option>Gentle</option><option>Standard</option></select></label>
+    <label><input type="checkbox" id="assist"> One-hand assist</label>
     <label><input type="checkbox" id="calm"> Calm visuals</label>
     <button class="button quiet" id="stats">Stats</button>
     <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
@@ -62,7 +63,7 @@
   <canvas id="mirror"></canvas>
   <div class="coach">
     <p>Clear arm space. Stand centered, hips visible. Use small steps and shallow bends. No jumping.</p>
-    <h2 id="calib-title"></h2>
+    <h2 aria-live="polite" id="calib-title"></h2>
     <p id="calib-hint" role="status"></p>
     <ol id="calib-steps">
       <li>Find your spot</li>
@@ -94,7 +95,7 @@
     <div><span id="time">30</span><small>seconds</small></div>
   </div>
   <button id="pause" class="button" data-hold>Pause</button>
-  <div id="banner" role="status"><b id="round-name"></b><strong id="banner-big"></strong><span id="banner-small"></span><button id="manual" class="button" hidden>Stop camera and continue</button></div>
+  <div id="banner" role="status"><b id="round-name"></b><strong id="banner-big"></strong><span id="banner-small"></span><small id="ready"></small><button id="manual" class="button" hidden>Stop camera and continue</button></div>
   <div id="panel" role="status">
     <b id="result-name"></b><h2 id="panel-title"></h2>
     <p id="panel-note"></p><div id="marks" hidden></div>

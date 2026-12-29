@@ -15,3 +15,4 @@ Baseline 488e455 on dev/rally-overnight. Local branch dev/afterglow. See RALLY_V
 Completed • Focus the match HUD and make lost tracking recoverable. Next • Rebuild cue rendering and difficulty.
 Completed • Give each court distinctive movement and fair contact windows. Next • House Cup and responsive home screen.
 Completed • Launch House Cup and add local browser regression coverage. Next • Comfort checks and camera recovery tests.
+Completed • Enable seated one-hand play and validate the camera lifecycle. Next • Verify remote tree and run the physical morning playtest described in RALLY_VISION.md.

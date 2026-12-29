@@ -20,3 +20,17 @@ Scores, completed round minutes and daily hits are browser-local per profile. Mi
 ## Checks
 
 Run `node tests.mjs` with Node 24. Synthetic inputs cover joint noise, loss, body gestures, paired slices, scoring windows, lane gates, marker occlusion, returns and record rollover. Physical camera and acoustic timing need a real playtest.
+
+## House Cup
+
+Choose a player and press House Cup to start a five-game run. Each round is 30 seconds with a rest between games. Press Next or hold a raised hand over it. Each game contributes its rounded hit percentage, so every game is worth 100 even when point scales differ. Aim for 200 for bronze, 325 for silver, or 425 for gold. Replay the whole Cup from the results. All games leaves the run, keeping completed round scores. Single games remain available from the lobby.
+
+## Comfort and access
+
+Open Setup before starting the camera. Gentle accepts smaller movements and slows difficulty changes. One-hand assist uses one visible wrist for the entire arcade, including seated play. Move it left or right to change lanes, high to collect stars and low for bars. When changing assist settings with the camera running, use Camera setup to recalibrate. Calm visuals reduces background movement and particles. System reduced-motion settings also apply. Press M to toggle audio or T for tracking stats.
+
+Stand centered with clear space. Stop and rest as needed. A lost player can return to view or stop the camera and finish manually. A disconnected camera pauses the game. Paddle lab is optional and experimental. Use a soft prop only.
+
+## Browser regression
+
+Optional developer check with Python Playwright and its Chromium browser installed: run `python3 smoke.py` from the root. This uses a temporary loopback server, synthetic camera input, a separate blank-frame model test and a deterministic mock clock. No real camera or saved browser profile is used. Screenshots are disabled by default. Set RALLY_SHOTS=1 to capture lobby layouts locally. See RALLY_VISION.md for benchmark scope.

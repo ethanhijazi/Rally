@@ -144,3 +144,10 @@ assert.equal(cup.total, 400)
 assert.equal(cup.rank, 'Silver')
 assert.equal(cup.next, undefined)
 assert.throws(() => stage([], { id: 'dash' }))
+import { assist } from './Rally/dist/js/body.js'
+const seated = { 15: { x: 0.25, y: 0.12 }, 16: { x: 0.79, y: 0.8 } }
+assert(assist(seated, '16').duck)
+assert.equal(assist(seated, '15').lane, -1)
+delete seated[16]
+assert(assist(seated, '16').reach)
+assert(!assist({}, '15').valid)

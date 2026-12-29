@@ -38,7 +38,9 @@ export function locate(data, w, h) {
     y = (b + m + n) / 3
   return { x: 1 - x / w, y: y / h, angle: Math.atan2(b - y, x - a) }
 }
-let ctx,
+let frameTime = -1,
+  changed = 0,
+  ctx,
   last = -Infinity,
   point = null
 export function paddle(video, now) {
@@ -46,6 +48,11 @@ export function paddle(video, now) {
     point = null
     return null
   }
+  if (video.currentTime !== frameTime) {
+    changed = now
+    frameTime = video.currentTime
+  }
+  if (now - changed > 250) return null
   if (now - last < 55) return point
   last = now
   if (!ctx) ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
