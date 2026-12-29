@@ -8,6 +8,18 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<dialog id="lesson" aria-labelledby="learn">
+  <div class="eyebrow">Practice • 10 seconds</div>
+  <h2 id="learn">Try a move</h2>
+  <div class="pair">
+    <label>Game<select id="drill-game"></select></label>
+    <label>Section<select id="part"><option value="4">Opening</option><option value="14">Middle</option><option value="24">Finale</option></select></label>
+  </div>
+  <p id="lesson-tip"></p>
+  <p>Repeat the same targets. Practice scores stay out of your records.</p>
+  <button class="button" id="practice-start">Start practice</button>
+  <form method="dialog"><button class="button quiet">Back</button></form>
+</dialog>
 <dialog id="night" aria-labelledby="night-title">
   <div class="eyebrow">Rally Night  /  Pass &amp; play</div>
   <h2 id="night-title">Who's playing?</h2>
@@ -45,6 +57,7 @@
     <button class="button quiet" id="stats">Stats</button>
     <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="paddle.svg" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
   </div>
+  <nav class="training"><button id="practice" class="button quiet">Practice</button><button id="today" class="button quiet"></button><span id="medals"></span></nav>
   <div class="court">
     <button id="cup" data-hold>
       <svg viewBox="0 0 240 150" aria-hidden="true">
@@ -121,6 +134,7 @@
   <div id="panel" role="status">
     <b id="result-name"></b><h2 id="panel-title"></h2>
     <p id="panel-note"></p><div id="marks" hidden></div>
+    <button id="retry-part" class="button quiet" hidden>Practice last miss</button>
     <div class="actions">
       <button id="primary" class="button" data-hold></button>
       <button id="quit" class="button quiet" data-hold>All games</button>

@@ -35,3 +35,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Add Rally Night handoffs, tied podiums and rotating rematches
 Keep names and standings in memory. A click confirms each new player so reaching during a change cannot start the timer. Browser tested ten Cup turns and four Rush turns including ties and rematch. No change to solo browser storage.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Add daily courses and ten second practice replays
+Five daily games rotate with a day seed and accuracy goal. A missed cue opens its surrounding section without changing records. Browser passed five repeatable finales, daily miss replay, party and solo checks. Keep minutes limited to completed solo rounds and label manual play.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

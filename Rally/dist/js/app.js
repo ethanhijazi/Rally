@@ -1,3 +1,6 @@
+import { daily, segment, training, award } from './training.js'
+import { fixture } from './night.js'
+let challenge = null
 import { party } from './party.js'
 import { route, stage, accuracy } from './cup.js'
 let cup = null
@@ -22,7 +25,7 @@ import {
 } from './tracking.js'
 import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
 import { updateHolds, clearHands, restHands } from './hold.js'
-import { GAMES, LENGTH, game, newGame, forgetHands, gameFrame, poster } from './games.js'
+import { GAMES, game, newGame, forgetHands, gameFrame, poster } from './games.js'
 
 const $ = (id) => document.getElementById(id)
 const text = (el, s) => {
@@ -46,10 +49,20 @@ $('mute').onclick = () => {
   $('mute').textContent = music.muted ? 'Sound off' : 'Sound on'
 }
 
+training(GAMES, (course) => {
+  challenge = course
+  play(course.id)
+})
+$('retry-part').onclick = () => {
+  challenge = { ...challenge, ...segment(game.missed), practice: true }
+  play(challenge.id)
+}
 const night = party(GAMES, play, () => go('lobby'))
 function go(to) {
   screen = to
+  $('retry-part').hidden = !(to === 'end' && challenge && !challenge.practice && game.missed !== null)
   if (to === 'lobby') {
+    challenge = null
     cup = null
     night.clear()
   }
@@ -190,8 +203,11 @@ function play(id) {
   game.side = null
   game.assisted = $('assist').checked
   keys.clear()
-  newGame(id, night.plan(id))
+  const plan = challenge
+    ? { ...fixture(challenge.seed, id), start: challenge.start ?? 0, end: challenge.end ?? 30 }
+    : night.plan(id)
   game.gentle = $('effort').selectedIndex === 0
+  newGame(id, plan)
   game.calm = matchMedia('(prefers-reduced-motion: reduce)').matches || $('calm').checked
   if (id === 'rush') {
     music.play().catch(() => {})
@@ -230,8 +246,16 @@ function records(round) {
   let saved = true
   const oldBest = data.best?.[round?.id] || 0
   const lastCup = data.cup || 0
+  const day = daily(),
+    badge = round ? award(round) : ''
+  const earned = badge && !data.medals?.includes(badge)
   if (round) {
     data = result(data, round, date)
+    if (earned) data.medals = [...(data.medals || []), badge]
+    if (challenge) {
+      const previous = data.daily?.seed === challenge.seed ? data.daily.score : 0
+      data.daily = { seed: challenge.seed, score: Math.max(previous, accuracy(round)) }
+    }
     data.cup = cup && !cup.next ? Math.max(lastCup, cup.total) : lastCup
     try {
       localStorage.setItem(key, JSON.stringify(data))
@@ -240,15 +264,26 @@ function records(round) {
     }
   }
   const hits = date === data.date ? data.today : 0
+  const dayScore = data.daily?.seed === day.seed ? data.daily.score : null
+  text(
+    $('today'),
+    'Today · ' +
+      GAMES[day.id].name +
+      ' · Aim ' +
+      day.goal +
+      '%' +
+      (dayScore == null ? '' : ' · Best ' + dayScore + '%' + (dayScore >= day.goal ? ' ✓' : '')),
+  )
+  text($('medals'), (data.medals || []).join(' · '))
   text(
     $('daily'),
-    'Daily challenge  •  ' +
-      Math.min(hits, 20) +
-      '/20 hits across games ' +
-      (hits >= 20 ? '✓' : '') +
+    'Today  •  ' +
+      hits +
+      ' solo hits ' +
+      '' +
       '   ·   ' +
       ((data.seconds || 0) / 60).toFixed(1) +
-      ' play minutes in completed rounds · This browser only',
+      ' total solo play minutes · Completed rounds, all controls · This browser only',
   )
   for (const b of document.querySelectorAll('[data-game]')) {
     let badge = b.querySelector('.best')
@@ -260,7 +295,7 @@ function records(round) {
     text(badge, 'Best ' + (data.best?.[b.dataset.game] || 0))
   }
   text($('cup-best'), data.cup ? 'Best ' + data.cup + ' / 500' : '5 × 30 sec')
-  return { saved, oldBest, lastCup }
+  return { saved, oldBest, lastCup, earned: earned ? badge : null }
 }
 $('profile').onchange = () => records()
 function finish() {
@@ -270,8 +305,26 @@ function finish() {
     night.finish(game)
     return
   }
+  if (challenge?.practice) {
+    text($('panel-title'), accuracy(game) + '%')
+    text(
+      $('panel-note'),
+      'Practice · ' +
+        game.hits +
+        ' of ' +
+        game.shots +
+        ' · ' +
+        challenge.start +
+        '–' +
+        challenge.end +
+        ' s',
+    )
+    text($('primary'), 'Repeat section')
+    go('end')
+    return
+  }
   if (cup) cup = stage(cup.marks, game)
-  const { saved, oldBest, lastCup } = records(game)
+  const { saved, oldBest, lastCup, earned } = records(game)
   const final = cup && !cup.next
   const high = saved && (final ? cup.total > lastCup : game.points > oldBest)
   const headline = final ? cup.total + ' / 500' : game.points + ' pts'
@@ -279,7 +332,22 @@ function finish() {
     ? cup.rank + ' · House Cup'
     : accuracy(game) + '% · ' + game.hits + ' of ' + game.shots + ' ' + GAMES[game.id].noun
   text($('panel-title'), headline)
-  text($('panel-note'), summary + (saved ? (high ? ' · New best!' : '') : ' · Storage unavailable'))
+  const prior = final ? lastCup : oldBest
+  const delta = (final ? cup.total : game.points) - prior
+  const compare = prior ? ' · ' + (delta >= 0 ? '+' : '') + delta + ' vs best' : ''
+  const target = challenge
+    ? accuracy(game) >= challenge.goal
+      ? ' · Goal met!'
+      : ' · Aim ' + challenge.goal + '%'
+    : ''
+  text(
+    $('panel-note'),
+    summary +
+      target +
+      (saved
+        ? compare + (high ? ' · New best!' : '') + (earned ? ' · ' + earned : '')
+        : ' · Storage unavailable'),
+  )
   $('marks').hidden = !cup
   if (cup) {
     $('marks').replaceChildren(
@@ -467,11 +535,12 @@ function frame(t) {
           { duration: 210 },
         )
     }
-    $('progress').style.transform = 'scaleX(' + Math.max(0, 1 - game.elapsed / LENGTH) + ')'
-    $('time').classList.toggle('urgent', game.elapsed >= 25)
+    $('progress').style.transform =
+      'scaleX(' + Math.max(0, 1 - (game.elapsed - game.start) / (game.end - game.start)) + ')'
+    $('time').classList.toggle('urgent', game.elapsed >= game.end - 5)
     text($('points'), String(game.points))
-    text($('time'), String(Math.ceil(LENGTH - game.elapsed)))
-    if (screen === 'play' && game.elapsed >= LENGTH) finish()
+    text($('time'), String(Math.ceil(game.end - game.elapsed)))
+    if (screen === 'play' && game.elapsed >= game.end) finish()
   }
 
   if (tracker.ready && ['lobby', 'play', 'paused', 'end'].includes(screen))

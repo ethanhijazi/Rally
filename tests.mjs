@@ -172,3 +172,10 @@ for (const id of route) {
     assert.deepEqual(chart(a), chart(b))
   }
 }
+import { daily, segment, award } from './Rally/dist/js/training.js'
+assert.deepEqual(daily(new Date(2026, 5, 2, 23)), daily(new Date(2026, 5, 2, 1)))
+assert.equal(new Set(Array.from({ length: 5 }, (_, i) => daily(new Date(2026, 5, i + 1)).id)).size, 5)
+assert.equal(segment(29).start, 20)
+assert.equal(segment(0.1).end, 10)
+assert.equal(award({ id: 'tennis', winners: 3, hits: 3, shots: 12 }), 'Open court')
+assert.equal(award({ id: 'box', hits: 0, shots: 0 }), '')

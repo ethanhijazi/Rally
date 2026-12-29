@@ -1,4 +1,4 @@
-import {titles,init,advance,paint} from './arcade.js'
+import {titles,init,advance,paint,chart} from './arcade.js'
 // The two games: rules, targets and scoring. Screens and menus live in app.js.
 import * as art from './art.js'
 import { tracker, toScreen } from './tracking.js'
@@ -17,8 +17,19 @@ let targets = [], bits = [], pops = [], next = 0, prev = {}, trails = {}
 export function newGame(id,plan={}) {
   Object.assign(game, { id, elapsed: 0, points: 0, hits: 0, shots: 0, chain:0, longest:0, returned:null })
   if(titles[id])init(game)
-  Object.assign(game,{fixed:false,draw:Math.random,missed:null},plan)
+  Object.assign(game,{fixed:false,draw:Math.random,missed:null,start:0,end:LENGTH,queue:[]},plan)
   targets = []; bits = []; pops = []; next = 0
+  game.elapsed=game.start
+  if(game.start>0){
+    if(titles[id]){
+      while(game.next<game.start+.65)chart(game)
+    }else{
+      while(next<game.start){
+        for(let n=0;n<4;n++)game.draw()
+        next+=(id==='box'?1.52:.8)-next*.006
+      }
+    }
+  }
   forgetHands()
 }
 // After a pause a hand may reappear anywhere. That jump must not count as a swipe.
@@ -46,9 +57,9 @@ export function gameFrame(dt, hands) {
     const p = chest(tracker.pose)
     if (p) at.chest = [p.x * w, p.y * h]
   }
-  game.elapsed = Math.min(LENGTH, game.elapsed + dt)
+  game.elapsed = Math.min(game.end, game.elapsed + dt)
   const now = game.elapsed
-  if (dt && now >= next && next < (box ? 28.7 : 27.7)) {
+  if (dt && now >= next && next < game.end-(box?1.3:2.3)) {
     targets.push({
       x: .21 + game.draw() * .58, y: .27 + game.draw() * .46, start: next,
       dir: game.draw() < .5 ? -1 : 1, kind: art.KINDS[game.draw() * art.KINDS.length | 0],

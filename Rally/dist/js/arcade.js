@@ -106,14 +106,14 @@ export function hits(o, now, hands, paths, body) {
   return Object.entries(hands).some(([id, p]) => crosses(paths[id]?.at(-1), p, o))
 }
 export function advance(g, dt, hands, body) {
-  const now = (g.elapsed = Math.min(30, g.elapsed + dt))
+  const now = (g.elapsed = Math.min(g.end??30, g.elapsed + dt))
   if (g.id === 'tennis') {
     const speed = 0.55 + now * 0.008
     if (now >= g.aiWait) g.ai += Math.sign(g.aim - g.ai) * Math.min(Math.abs(g.aim - g.ai), dt * speed)
     if (g.returned && now - g.returned.start > 0.8) g.aim = 0.5
   }
   if (g.id === 'dash') g.run += dt * (8 + 0.22 * now)
-  while (g.next < 29.8 && g.next - now < 1.55) {
+  while (g.next < (g.end??30)-.24 && g.next - now < 1.55) {
     const cue = chart(g)
     cue.window = g.gentle || (g.fixed?g.seq<4:g.chain < 3) ? 0.225 : 0.175
     if (g.id === 'tennis') cue.from = g.ai
