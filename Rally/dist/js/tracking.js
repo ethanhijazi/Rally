@@ -1,4 +1,4 @@
-import {clearPaddle} from './paddle.js'
+import { clearPaddle } from './paddle.js'
 import { stamp, ageMs, tooOld, scalePoint } from './timing.js'
 // Camera + body tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
 import { JointFilter, TUNING } from './filter.js'
@@ -36,7 +36,7 @@ export class CameraError extends Error {}
 /* ---------- Choosing a camera ---------- */
 // Names are only available once the browser has camera permission.
 export async function listCameras() {
-  const all = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) || []
+  const all = (await navigator.mediaDevices?.enumerateDevices?.().catch(() => [])) || []
   // Desk View is the iPhone's picture of the table, never of the player.
   return all
     .filter((d) => d.kind === 'videoinput' && d.deviceId && !/desk view/i.test(d.label))
@@ -115,6 +115,7 @@ export async function startCamera(onStatus, onLost) {
     tracker.ready = true
     lastResult = 0
     Object.assign(tracker.stats, {
+      visibility: 0,
       camera: 0,
       tracking: 0,
       delay: 0,
@@ -144,6 +145,15 @@ export async function startCamera(onStatus, onLost) {
 
 export function stopCamera() {
   clearPaddle()
+  for (const id of ['mini', 'mirror']) {
+    const c = document.getElementById(id)
+    c.getContext('2d').clearRect(0, 0, c.width, c.height)
+  }
+  document.getElementById('camera-list').replaceChildren()
+  cancelWorker?.()
+  cancelWorker = null
+  worker = loading = null
+  busy = false
   serial++
   tracker.on = tracker.ready = false
   tracker.pose = []
@@ -156,9 +166,11 @@ export function stopCamera() {
   wake = null
 }
 
+let cancelWorker
 function startWorker() {
   return (loading ||= new Promise((resolve, reject) => {
     const fail = (message) => {
+      cancelWorker = null
       worker?.terminate()
       worker = loading = null
       busy = false
@@ -169,6 +181,11 @@ function startWorker() {
       }
     }
     worker = new Worker(new URL('./pose-worker.js', import.meta.url))
+    cancelWorker = () => {
+      worker.onmessage = worker.onerror = null
+      worker.terminate()
+      resolve()
+    }
     worker.onerror = (e) => fail(e.message)
     worker.onmessage = ({ data }) => {
       if (data.type === 'error') return fail(data.message)
@@ -250,8 +267,7 @@ async function send() {
     const picture = await createImageBitmap(feed)
     if (s.id !== serial) {
       picture.close()
-      busy = false
-      if (shot && shot !== s) send()
+
       return
     }
     // MediaPipe needs times that only ever go up, across cameras too.
@@ -259,7 +275,7 @@ async function send() {
     lastSent = s.time
     worker.postMessage({ type: 'picture', picture, time: s.time }, [picture])
   } catch {
-    busy = false
+    if (s.id === serial) busy = false
   }
 }
 let lastSent = 0
@@ -278,6 +294,9 @@ function receive({ points, time, cost }) {
     return
   }
   stats.frame = time
+  stats.visibility = Math.round(
+    100 * Math.max(0, points?.[15]?.visibility || 0, points?.[16]?.visibility || 0),
+  )
   if (points)
     for (const i of JOINTS)
       (filters[i] ||= new JointFilter(
@@ -301,6 +320,7 @@ export function readout() {
     rate = (ms) => (ms ? Math.round(1000 / ms) : 0)
   const now = performance.now()
   return {
+    visibility: tracker.lagging ? 0 : s.visibility,
     camera: ageMs(now, s.arrived) > 500 ? 0 : rate(s.camera),
     tracking: !lastResult || now - lastResult > 500 ? 0 : rate(s.tracking),
     age: s.frame == null ? '—' : Math.round(ageMs(now, s.frame)),

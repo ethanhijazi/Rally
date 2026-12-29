@@ -49,3 +49,6 @@ Verified with node tests.mjs and module syntax checks. Physical device response 
 ## Separate marker islands and measure tennis aim in time
 The old four-frame window covered 133 ms at 30 Hz and 33 ms at 120 Hz. A 67 ms interpolated interval now gives equal aim in synthetic strokes through 120 Hz. The three-dot sheet keeps wrist fallback and rejects ambiguous matches. Synthetic rotations, sizes, missing dots, wrong handedness and a red distractor passed. Chromium recognized the actual SVG at 24 to 140 pixels and rendered one A4 or Letter page with a 140 mm target and 50 mm check line. Physical print and grip remain untested.
 Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.
+## Guide mirrored reach and release camera resources on stop
+A skippable hold exercise checks both sides, with actual wrist visibility and frame age. Explicit local export allows only timing, counts and scores. Stop clears preview pixels and releases the worker. Browser exercised camera restart, assisted calibration, local download, printed SVG in a synthetic stream, loss to wrist mode and all existing rounds. Visual review found a backing pixel mismatch in the exercise. Switched to CSS units with a new 2x pixel check pending full rerun.
+Verified with node tests.mjs and module syntax checks. Physical device response remains unverified.

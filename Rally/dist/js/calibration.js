@@ -1,3 +1,4 @@
+import { reachCheck } from './serve.js'
 // Three-step setup: stand in view, arms wide, hands up. Produces the box your hands can reach,
 // which is then stretched over the whole screen.
 import { tracker, feed, palm, readout, LEFT, RIGHT } from './tracking.js'
@@ -5,12 +6,13 @@ import { fit, bones } from './art.js'
 
 const STEPS = [
   { title: 'Stand where the camera can see you', hold: 1 },
-  { title: 'Stretch both arms out wide', hold: 0.8 },
-  { title: 'Now reach both hands up high', hold: 0.8 },
+  { title: 'Open your arms comfortably', hold: 0.8 },
+  { title: 'Lift both hands comfortably', hold: 0.8 },
 ]
 const EDGE = 0.08 // the screen edge sits a little inside full reach, so nobody has to strain
 
 const $ = (id) => document.getElementById(id)
+let test = null
 let step = 0,
   held = 0,
   waited = 0,
@@ -18,6 +20,7 @@ let step = 0,
   done = null
 
 export function beginCalibration(onDone) {
+  test = null
   step = held = waited = 0
   $('calib-steps').hidden = $('assist').checked
   reach = {}
@@ -76,20 +79,40 @@ function check(dt) {
   return { ok: true, hint: 'Hold it' }
 }
 
-export function calibrationFrame(dt) {
+export function calibrationFrame(dt, hands) {
   drawMirror()
   if (!tracker.ready || !done) return
+  const quality = readout()
+  set(
+    $('quality'),
+    tracker.lagging
+      ? 'Camera delayed'
+      : `Best wrist visibility ${quality.visibility}% · ${quality.tracking}/s · frame age ${quality.age} ms`,
+  )
+  if (test) {
+    show(test.side ? 'Move slowly to your right' : 'Move slowly to your left')
+    set($('calib-hint'), 'Hold a mint dot inside the ring')
+    set(
+      $('calib-note'),
+      'Use either hand. Try Short or Compact hand travel in Setup if the ring feels far away.',
+    )
+    $('calib-steps').hidden = true
+    if (reachCheck($('mirror'), hands, test, dt)) {
+      const finish = done
+      done = null
+      finish()
+    }
+    return
+  }
   if ($('assist').checked) {
     const visible = !!(tracker.pose[15] || tracker.pose[16])
     held = visible ? held + dt : 0
-    show('Raise one hand')
+    show('Show one wrist')
     set($('calib-hint'), visible ? 'Hold steady' : 'Show one wrist in the frame')
     set($('calib-note'), 'Move high for stars and low to duck. No bending needed.')
     if (held >= 0.65) {
       tracker.box = { l: 0.18, r: 0.82, t: 0.16, b: 0.8 }
-      const finish = done
-      done = null
-      finish()
+      test = { held: 0, side: 0 }
     }
     return
   }
@@ -118,9 +141,7 @@ export function calibrationFrame(dt) {
   const w = reach.r - reach.l,
     h = reach.b - reach.t
   tracker.box = { l: reach.l + w * EDGE, r: reach.r - w * EDGE, t: reach.t + h * EDGE, b: reach.b }
-  const finish = done
-  done = null
-  finish()
+  test = { held: 0, side: 0 }
 }
 
 // Mirrored camera picture with the tracked body on top, letterboxed so players can see the full reach area.

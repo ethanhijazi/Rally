@@ -57,6 +57,9 @@
     <label><input type="checkbox" id="assist"> One-hand assist</label>
     <label><input type="checkbox" id="calm"> Calm visuals</label>
     <button class="button quiet" id="stats">Stats</button>
+    <details class="export"><summary>Playtest data</summary>
+    <p>Save a local JSON file with current camera rates and timing if active, plus points, hits and attempts from the last completed round. No names or images.</p>
+    <button id="export" class="button quiet">Save numbers</button></details>
     <div class="kit"><label><input id="tag" type="checkbox"> Paddle lab</label> · <a href="print.html" rel="noopener" target="_blank">Print marker</a><p>Soft paddle only. Clear arm space.</p><p id="signal"></p></div>
   </div>
   <nav class="training"><button id="glow" data-hold class="button quiet">✦ Lantern Drift<span id="glow-best"></span></button><button id="practice" class="button quiet">Practice</button><button id="today" class="button quiet"></button><span id="medals"></span></nav>
@@ -87,7 +90,7 @@
     <canvas id="mini" class="with-camera"></canvas>
     <div>
       <p id="status" role="status"></p>
-      <p class="note no-camera">Mouse, touch or arrows • Move low to duck, high to reach. Video stays here.</p>
+      <p class="note no-camera">Mouse, touch or arrows • Move low to duck, high to reach. Local video only. No mic or recording.</p>
       <p class="note with-camera">Hold it over a game until the ring closes</p>
     </div>
     <button id="recalibrate" class="button quiet with-camera" data-hold>Camera setup</button>
@@ -99,7 +102,7 @@
 <section id="calib" hidden>
   <canvas id="mirror"></canvas>
   <div class="coach">
-    <p>Clear arm space. Stand centered, hips visible. Use small steps and shallow bends. No jumping.</p>
+    <p>Clear arm space. Center yourself with hips visible, or use one-hand assist seated. No jumping.</p>
     <h2 aria-live="polite" id="calib-title"></h2>
     <p id="calib-hint" role="status"></p>
     <ol id="calib-steps">
@@ -108,9 +111,10 @@
       <li>Hands up</li>
     </ol>
     <p id="calib-note" class="note"></p>
+    <p id="quality"></p>
     <label class="field">Camera <select id="camera-list"></select></label>
     <details>
-      <summary>Use an iPhone as the camera</summary>
+      <summary>Mac only • Try Continuity Camera if available</summary>
       <ol>
         <li>Sign in to the same Apple Account on the iPhone and Mac, with Wi-Fi and Bluetooth on for both</li>
         <li>Lock the iPhone and stand it sideways next to the screen, back cameras facing you</li>
@@ -120,13 +124,13 @@
     </details>
     <div class="actions">
       <button id="calib-skip" class="button quiet">Skip setup</button>
-      <button id="calib-cancel" class="button quiet">Cancel</button>
+      <button id="calib-cancel" class="button quiet">Stop camera</button>
     </div>
   </div>
 </section>
 
 <section id="stage" hidden>
-  <canvas id="arena"></canvas><div id="progress"></div><span id="brand"></span>
+  <span hidden id="input-source"></span><canvas id="arena"></canvas><div id="progress"></div><span id="brand"></span>
   <div class="board">
     <div><span id="points">0</span><small>points</small></div>
     <div><span id="time">30</span><small>seconds</small></div>

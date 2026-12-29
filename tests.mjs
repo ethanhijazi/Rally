@@ -247,3 +247,5 @@ for (const hz of [30, 60, 90, 120])
     }))
     assert(Math.abs(stroke(trail, { x: 0.5 }, 1) - speed / 15) < 1e-6)
   }
+import {snapshot} from './Rally/dist/js/serve.js'
+assert.deepEqual(snapshot({name:'ignore',url:'ignore',camera:31,age:'—',setup:'ignore',pose:[1]}, {player:1,hits:2,shots:3,points:10}),{camera:31,hits:2,shots:3,points:10})

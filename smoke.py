@@ -22,6 +22,21 @@ def run():
         page.goto(url)
         page.wait_for_selector('#cup')
         page.wait_for_timeout(600)
+        retina=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+        retina.goto(url)
+        assert retina.evaluate("""async()=>{
+          const {fit}=await import('./js/art.js'),{reachCheck}=await import('./js/serve.js')
+          const c=document.createElement('canvas')
+          c.style.cssText='width:390px;height:300px'
+          document.body.append(c)
+          fit(c)
+          reachCheck(c,{},{held:0,side:1},0)
+          const [red,green]=c.getContext('2d').getImageData(Math.round(.74*c.width),210,1,1).data
+          return c.width===780&&red>190&&green>230
+        }""")
+        retina.close()
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement.id==='party'&&getComputedStyle(document.activeElement).outlineStyle!=='none'")
         assert page.locator('[data-game]').count()==5
         for width,height in [(1280,760),(390,844),(320,568),(844,390)]:
             page.set_viewport_size(dict(width=width,height=height))
@@ -63,7 +78,7 @@ def run():
               const p=window.spot()
               for(const i of [15,16,19,20])points[i]={x:1-(.18+.64*p.x),y:.16+.64*p.y,visibility:1}
             }
-            setTimeout(()=>this.onmessage({data:{type:data.picture?'pose':'ready',
+            setTimeout(()=>this.onmessage?.({data:{type:data.picture?'pose':'ready',
                 points:window.occluded?null:points,time:data.time,cost:2,setup:'fixture'}}),window.slow?360:3)
           }
           terminate(){}
@@ -72,11 +87,14 @@ def run():
           if(opts.audio!==false)throw Error('unexpected audio')
           const c=document.createElement('canvas')
           c.width=640;c.height=480
+          const img=new Image()
+          img.src='paddle.svg'
           const stream=c.captureStream(30)
           window.track=stream.getVideoTracks()[0]
           const interval=setInterval(()=>{
             if(track.readyState==='ended')clearInterval(interval)
             c.getContext('2d').fillRect(0,0,640,480)
+            if(window.marker&&img.complete)c.getContext('2d').drawImage(img,240,160,160,160)
           },33)
           return stream
         }""")
@@ -84,7 +102,36 @@ def run():
         page.locator('#options').click()
         page.locator('#assist').check()
         page.locator('#camera').click()
+        page.wait_for_selector('body.camera[data-screen=calib]')
+        page.locator('#calib-cancel').click()
+        assert page.evaluate('track.readyState')=='ended'
+        page.set_viewport_size(dict(width=390,height=844))
+        page.locator('#camera').click()
+        page.wait_for_function("document.querySelector('#calib-title').innerText.includes('left')",timeout=6000)
+        assert '100%' in page.locator('#quality').inner_text()
+        if os.getenv('RALLY_SHOTS'): page.screenshot(path='reach.png')
+        page.evaluate('window.spot=()=>({x:.26,y:.5})')
+        page.wait_for_function("document.querySelector('#calib-title').innerText.includes('right')",timeout=5000)
+        page.evaluate('window.spot=()=>({x:.74,y:.5})')
         page.wait_for_selector('body.camera[data-screen=lobby]',timeout=6000)
+        page.set_viewport_size(dict(width=1100,height=720))
+        page.locator('.export summary').click()
+        with page.expect_download() as saving:
+            page.locator('#export').click()
+        import json
+        numbers=json.loads(saving.value.path().read_text())
+        assert numbers['visibility']==100 and all(type(v) in [float,int] for v in numbers.values())
+        page.locator('.export summary').click()
+        page.locator('#tag').check()
+        page.evaluate("window.marker=true")
+        page.wait_for_function("document.querySelector('#signal').innerText.includes('Locked')",timeout=3500)
+        page.locator('[data-game=tennis]').click()
+        page.wait_for_selector('#input-source:text("Marker locked")',timeout=6000)
+        page.evaluate('window.marker=false')
+        page.wait_for_selector('#input-source:text("Wrist mode")',timeout=2500)
+        page.keyboard.press('Escape')
+        page.locator('#quit').click()
+        print('camera restart, reach, numeric export and marker fallback passed')
         page.evaluate("""async()=>{
           const {game}=await import('./js/games.js'),{light}=await import('./js/lantern.js')
           window.spot=()=>light(game.seed||0,game.current||0,game.elapsed%3)

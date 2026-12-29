@@ -1,3 +1,4 @@
+import { snapshot, download } from './serve.js'
 import { daily, segment, training, award } from './training.js'
 import { fixture } from './night.js'
 let challenge = null
@@ -164,6 +165,8 @@ function setup() {
   $('calib').classList.remove('good')
   text($('calib-hint'), '')
   text($('calib-note'), '')
+  text($('quality'), '')
+  $('calib-cancel').focus({ preventScroll: true })
   beginCalibration(() => {
     go('lobby')
     status()
@@ -173,6 +176,7 @@ $('recalibrate').onclick = setup
 async function fillCameras() {
   const cameras = await listCameras(),
     now = currentCamera()
+  if (!tracker.ready) return
   $('camera-list').replaceChildren(...cameras.map((c) => new Option(c.name, c.id, false, c.id === now)))
 }
 $('camera-list').onchange = (e) => {
@@ -302,7 +306,10 @@ function records(round) {
   return { saved, oldBest, lastCup, earned: earned ? badge : null }
 }
 $('profile').onchange = () => records()
+let lastRound = null
+$('export').onclick = () => download(snapshot(tracker.ready ? readout() : {}, lastRound))
 function finish() {
+  lastRound = snapshot({}, game)
   if (night.active) {
     go('end')
     $('panel').hidden = true
@@ -394,7 +401,11 @@ onblur = () => keys.clear()
 onresize = () => {
   if (screen === 'lobby') posters()
 }
-onpagehide = () => stopCamera()
+onpagehide = () => {
+  stopCamera()
+  if (screen === 'calib') go('lobby')
+  status()
+}
 function manualHand(dt) {
   for (const [key, axis, d] of [
     ['Left', 'x', -1],
@@ -452,6 +463,13 @@ function frame(t) {
       hands.tag = { ...toScreen(marker), angle: marker.angle }
     }
   } else text($('signal'), '')
+  $('input-source').hidden = !(
+    tracker.ready &&
+    $('tag').checked &&
+    game.id === 'tennis' &&
+    screen === 'play'
+  )
+  if (!$('input-source').hidden) text($('input-source'), hands.tag ? 'Marker locked' : 'Wrist mode')
   if (!tracker.ready)
     tracker.body = {
       valid: true,
@@ -467,7 +485,7 @@ function frame(t) {
   seen = present ? seen + dt : 0
   missing = present ? 0 : missing + dt
 
-  if (screen === 'calib') calibrationFrame(dt)
+  if (screen === 'calib') calibrationFrame(dt, hands)
   if (screen === 'lobby' && tracker.ready) drawMirror($('mini'))
   if (screen === 'count' && tracker.ready) {
     const available = Object.keys(hands).length

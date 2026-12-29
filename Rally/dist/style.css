@@ -297,3 +297,19 @@ dialog option{background:#1a2751}
 }
 #brand,#round-name,#result-name{max-width:94vw;overflow-wrap:anywhere}
 #brand{max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+#input-source{position:absolute;z-index:2;bottom:12%;left:3%;background:#111733e6;color:var(--ball);font-weight:700;font-size:clamp(15px,2vw,24px);border-radius:16px;padding:.3em .6em;pointer-events:none}
+#quality{font:600 15px/1.3 system-ui;color:var(--ball);font-variant-numeric:tabular-nums}
+.export{max-width:340px}
+.export p{margin:.6em 0}
+summary{cursor:pointer}
+#calib .actions{flex-wrap:wrap}
+#calib .button{font-size:18px;padding:8px 14px;min-height:44px}
+#camera-list{max-width:100%;min-width:0}
+#calib .coach>*{flex-shrink:0}
+@media(max-width:760px) and (orientation:portrait){
+ #calib{grid-template-columns:minmax(0,1fr);grid-template-rows:37% minmax(0,1fr)}
+ #calib .coach{gap:8px;justify-content:flex-start}
+ #calib .coach h2{font-size:24px}
+ #calib .coach .actions{order:-1}
+ #calib .coach .button{font-size:15px}
+}
