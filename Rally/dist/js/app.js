@@ -1,3 +1,4 @@
+import {body} from './body.js'
 // Screens and flow: lobby -> (camera setup) -> countdown -> game -> result.
 import { tracker, startCamera, stopCamera, updatePose, readHands, readout, listCameras, currentCamera, chooseCamera } from './tracking.js'
 import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
@@ -50,6 +51,7 @@ async function connect() {
   } catch (e) { go('lobby'); status(e.message) }
 }
 function setup() {
+  body.reset()
   go('calib')
   $('calib-skip').disabled = !tracker.ready
   $('calib').classList.remove('good')
@@ -80,6 +82,7 @@ function cameraGone(message) {
 
 /* ---------- Game flow ---------- */
 function play(id) {
+  body.reset()
   newGame(id)
   mouse = { x: .5, y: .5 }
   countdown()
@@ -127,9 +130,10 @@ function frame(t) {
   const dt = Math.min(.1, Math.max(0, (t - last) / 1000))
   last = t
   updatePose(dt)
+  tracker.body=body.sample(tracker.pose, $("effort").selectedIndex===0)
   if (!$('readout').hidden) {
     const r = readout()
-    text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. ${r.setup}` : 'Camera off')
+    text($('readout'), tracker.ready ? `Camera ${r.size} at ${r.camera}/s. Tracking ${r.tracking}/s, ${r.delay} ms behind. Lane ${tracker.body.lane} · ${tracker.body.duck?"duck":tracker.body.reach?"reach":"neutral"} · ${r.setup}` : 'Camera off')
   }
   const hands = tracker.ready ? readHands() : manualHand(dt)
   const present = Object.keys(hands).length > 0
@@ -162,6 +166,7 @@ function frame(t) {
     updateHolds(hands, t, dt, screen === 'play' ? { seconds: 1.6, quiet: true } : {})
   else clearHands()
 }
+$("stats").onclick=()=>{$("readout").hidden=!$("readout").hidden}
 go('lobby')
 status()
 document.fonts.ready.then(posters)

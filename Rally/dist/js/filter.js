@@ -19,6 +19,7 @@ export class JointFilter {
 
   // A camera reading p, taken at time t. sure: how sure the model is (0..1).
   add(p, t, sure) {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return
     const k = this.k, dt = t - this.seen
     // Harder to appear than to stay, so a hand doesn't flicker at the limit.
     const known = dt < k.memory

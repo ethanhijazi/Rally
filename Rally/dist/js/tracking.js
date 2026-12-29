@@ -1,5 +1,5 @@
 // Camera + body tracking. Everything here is mirrored, so x=0 is the player's left as they see it on screen.
-import { JointFilter } from './filter.js'
+import { JointFilter, TUNING } from './filter.js'
 
 export const LEFT = 15, RIGHT = 16
 const FULL_FRAME = { l: .08, r: .92, t: .08, b: .85 }
@@ -181,7 +181,7 @@ function receive({ points, time }) {
   lastResult = now
   stats.delay = average(stats.delay, now - time)
   if (points) for (const i of JOINTS)
-    (filters[i] ||= new JointFilter()).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility)
+    (filters[i] ||= new JointFilter([11,12,23,24].includes(i)?{...TUNING,steady:1.25,lead:.24,maxSpeed:4}:TUNING)).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility)
 }
 
 // Call once per screen refresh.
