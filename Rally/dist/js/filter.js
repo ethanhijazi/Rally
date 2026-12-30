@@ -18,14 +18,15 @@ export class JointFilter {
   constructor(tuning = TUNING) { this.k = tuning; this.seen = -Infinity }
 
   // A camera reading p, taken at time t. sure: how sure the model is (0..1).
-  add(p, t, sure) {
+  // heard: when that reading reached us. A slow camera delivers old readings on a steady schedule.
+  add(p, t, sure, heard = t) {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return
     const k = this.k, dt = t - this.seen
     // Harder to appear than to stay, so a hand doesn't flicker at the limit.
     const known = dt < k.memory
     if (!(sure >= (known ? .35 : .55)) || dt <= 0) return
     if (!known) {
-      Object.assign(this, { x: p.x, y: p.y, vx: 0, vy: 0, rawX: p.x, rawY: p.y, seen: t, odd: 0, shown: null })
+      Object.assign(this, { x: p.x, y: p.y, vx: 0, vy: 0, rawX: p.x, rawY: p.y, seen: t, heard, odd: 0, shown: null })
       return
     }
     // One impossible jump is a misread. Two in a row means the hand really is there.
@@ -44,12 +45,13 @@ export class JointFilter {
     this.rawX = p.x
     this.rawY = p.y
     this.seen = t
+    this.heard = heard
   }
 
   // Best guess for time t, or null if the joint is gone. dt: time since the last call.
   at(t, dt) {
     const k = this.k, age = t - this.seen
-    if (!(age < k.memory)) { this.shown = null; return null }
+    if (!(t - this.heard < k.memory)) { this.shown = null; return null }
     const speed = Math.hypot(this.vx, this.vy)
     const lead = Math.min(k.maxLead, Math.max(0, age)) * k.lead * moving(speed)
     const x = this.x + this.vx * lead, y = this.y + this.vy * lead

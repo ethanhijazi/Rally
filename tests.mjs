@@ -185,6 +185,7 @@ assert(!tooOld(1000, stamp(751, 1000).time))
 assert.equal(stamp(undefined, 1000).source, 'callback')
 assert.equal(stamp(1200, 1000).time, 1000)
 assert(tooOld(1000, null))
+assert.equal(stamp(5, 900000).source, 'callback')
 const box = { l: 0, r: 1, t: 0, b: 1 }
 assert.equal(scalePoint({ x: 0.7, y: 0.5 }, box, 1.5).y, 0.5)
 assert(Math.abs(scalePoint({ x: 0.7, y: 0.5 }, box, 1.5).x - 0.8) < 0.001)
@@ -249,3 +250,38 @@ for (const hz of [30, 60, 90, 120])
   }
 import {snapshot} from './Rally/dist/js/serve.js'
 assert.deepEqual(snapshot({name:'ignore',url:'ignore',camera:31,age:'—',setup:'ignore',pose:[1]}, {player:1,hits:2,shots:3,points:10}),{camera:31,hits:2,shots:3,points:10})
+
+// The same swipe must count the same at every refresh rate, including gentle ones.
+for (const id of ['rush', 'tennis'])
+  for (const speed of [0, 0.25, 0.4, 1.5]) {
+    const scores = [30, 60, 120, 240].map((hz) => {
+      const g = Object.assign(game(id), { gentle: true, fixed: true, seed: 0 })
+      for (let i = 1; i <= 30 * hz; i++) {
+        const o = g.queue[0]
+        const hand = o ? { x: o.x + (i / hz - o.at) * speed, y: o.y } : { x: 0.5, y: 0.5 }
+        advance(g, 1 / hz, { mouse: speed ? hand : { x: 0.71, y: 0.42 } }, { duck: true, lane: 0 })
+      }
+      return g.hits
+    })
+    assert.equal(new Set(scores).size, 1, id + ' ' + speed + ' ' + scores)
+    if (speed) assert(scores[0] >= 14, id + ' ' + speed)
+  }
+// Every countdown finds the player's center again.
+const mover = new Body()
+const stand = (x) => {
+  const q = []
+  for (const i of [11, 12, 23, 24]) q[i] = { x, y: i < 13 ? 0.3 : 0.6 }
+  return q
+}
+for (let i = 0; i < 40; i++) mover.sample(stand(0.4), true, true)
+assert.equal(mover.sample(stand(0.4)).lane, 0)
+assert.equal(mover.sample(stand(0.6)).lane, 1)
+for (let i = 0; i < 40; i++) mover.sample(stand(0.6), true, true)
+assert.equal(mover.sample(stand(0.6)).lane, 0)
+assert.equal(mover.sample(stand(0.4)).lane, -1)
+// A camera that is always 300 ms behind still tracks, and a real loss still ends.
+const slow = new JointFilter()
+for (let i = 0; i < 30; i++) slow.add({ x: 0.5, y: 0.5 }, i / 30, 1, i / 30 + 0.3)
+assert(slow.at(1.3, 0.016))
+assert.equal(slow.at(1.6, 0.016), null)
+console.log('refresh rate, centering and slow camera checks passed')

@@ -1,4 +1,20 @@
+import { restHands } from './hold.js'
 import { createMatch, fixture, standings, submit } from './night.js'
+// First press asks, second press within a few seconds goes ahead.
+export function confirmTwice(button, question, action) {
+  if (button.dataset.asked) {
+    settle(button)
+    return action()
+  }
+  button.dataset.asked = button.textContent
+  button.textContent = question
+  button.timer = setTimeout(() => settle(button), 5000)
+}
+function settle(button) {
+  clearTimeout(button.timer)
+  if (button.dataset.asked) button.textContent = button.dataset.asked
+  delete button.dataset.asked
+}
 const $ = (id) => document.getElementById(id)
 export function party(games, play, exit) {
   const dialog = $('night')
@@ -66,6 +82,8 @@ export function party(games, play, exit) {
     $('start-turn').textContent = id ? 'Ready • start turn' : 'Rematch'
     if (!dialog.open) dialog.showModal()
     $('start-turn').focus()
+    // The last player's hands are still in the air
+    restHands(undefined, 2500)
   }
   $('lineup').onsubmit = (e) => {
     e.preventDefault()
@@ -89,17 +107,27 @@ export function party(games, play, exit) {
       match = createMatch(names, match.event, match.seed)
       return handoff()
     }
+    settle($('leave'))
     dialog.close()
     play(id)
   }
   function clear() {
     match = null
-    fields.forEach((input, i) => (input.value = $('profile').options[i].value))
+    settle($('leave'))
   }
-  $('leave').onclick = () => {
-    dialog.close()
+  function leave() {
     clear()
+    if (dialog.open) dialog.close()
     exit()
+  }
+  const running = () => match && match.games[match.round] && match.players.some((p) => p.marks.length)
+  $('leave').onclick = () =>
+    running() ? confirmTwice($('leave'), 'Quit this match?', leave) : leave()
+  // Catch Escape before the browser closes the window by itself.
+  dialog.onkeydown = (e) => {
+    if (e.key !== 'Escape') return
+    e.preventDefault()
+    if (!e.repeat) $('leave').click()
   }
   dialog.oncancel = (e) => {
     e.preventDefault()

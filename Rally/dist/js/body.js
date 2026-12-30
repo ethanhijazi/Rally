@@ -8,7 +8,8 @@ export class Body {
   constructor() {
     this.reset()
   }
-  sample(p, gentle = true) {
+  // centering: true during a countdown. Wherever the player stands when it ends becomes the center.
+  sample(p, gentle = true, centering = false) {
     const valid = [11, 12, 23, 24].every((i) => p[i])
     const state = { valid, lane: 0, duck: false, reach: false, events: [] }
     if (!valid) {
@@ -20,10 +21,11 @@ export class Body {
       y = (p[23].y + p[24].y) / 2
     const top = (p[11].y + p[12].y) / 2,
       scale = Math.max(0.09, y - top)
-    if (!this.base) {
+    if (!this.base || centering) {
       this.samples.push({ x, y, scale })
       if (this.samples.length < 12) return { ...state, valid: false }
-      const median = (k) => this.samples.map((a) => a[k]).sort((a, b) => a - b)[6]
+      if (this.samples.length > 20) this.samples.shift()
+      const median = (k) => this.samples.map((a) => a[k]).sort((a, b) => a - b)[this.samples.length >> 1]
       this.base = { x: median('x'), y: median('y'), scale: median('scale') }
     }
     const b = this.base,

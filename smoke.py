@@ -213,6 +213,8 @@ def run():
           return scores
         }"""))
         page.reload()
+        assert page.locator('#profile').input_value()=='Nova','settings remembered'
+        page.locator('#profile').select_option('Sky')
         assert page.locator('#cup-best').inner_text().startswith('Best')
         print(page.evaluate(Path(__file__).with_name('night-smoke.js').read_text()))
         assert not errors,errors

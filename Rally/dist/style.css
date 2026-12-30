@@ -320,3 +320,16 @@ summary{cursor:pointer}
  #calib .coach .actions{order:-1}
  #calib .coach .button{font-size:14px;padding:6px}
 }
+/* Laptop and TV lobby: sized to read from across the room */
+@media(min-width:961px) and (min-height:680px){
+ #lobby .name{font-size:clamp(30px,3.1vw,60px)}
+ #lobby .how{font-size:clamp(19px,1.5vw,30px);line-height:1.2}
+ #lobby header .button,#lobby header select,#lobby header label,#lobby footer .button{font-size:clamp(19px,1.45vw,28px)}
+ #lobby header .button,#lobby header select,#lobby footer .button{min-height:54px;padding:8px 20px}
+ #lobby .training .button{font-size:clamp(19px,1.4vw,27px);min-height:52px;padding:8px 20px}
+ #lobby #status{font-size:clamp(28px,2.2vw,44px)}
+ #lobby .note{font-size:clamp(18px,1.35vw,26px)}
+ #lobby .best{font-size:clamp(17px,1.2vw,24px)}
+ #lobby #daily,#medals{font-size:clamp(16px,1.15vw,22px)}
+}
+dialog #leave[data-asked],#quit[data-asked]{background:#a8483f}

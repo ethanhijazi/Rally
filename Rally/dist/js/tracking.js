@@ -25,7 +25,7 @@ let stream,
   loading,
   serial = 0
 let filters = {},
-  busy = false,
+  busy = null, // the picture being worked on, if any
   shot = null,
   sent = null,
   lastResult = 0,
@@ -121,6 +121,7 @@ export async function startCamera(onStatus, onLost) {
       delay: 0,
       cost: 0,
       frame: null,
+      heard: null,
       arrived: null,
       skipped: 0,
       late: 0,
@@ -143,17 +144,20 @@ export async function startCamera(onStatus, onLost) {
   }
 }
 
-export function stopCamera() {
+// keepTracker: true when only swapping cameras, so the body model doesn't have to load again.
+export function stopCamera(keepTracker = false) {
   clearPaddle()
   for (const id of ['mini', 'mirror']) {
     const c = document.getElementById(id)
     c.getContext('2d').clearRect(0, 0, c.width, c.height)
   }
   document.getElementById('camera-list').replaceChildren()
-  cancelWorker?.()
-  cancelWorker = null
-  worker = loading = null
-  busy = false
+  if (!keepTracker) {
+    cancelWorker?.()
+    cancelWorker = null
+    worker = loading = null
+    busy = null
+  }
   serial++
   tracker.on = tracker.ready = false
   tracker.pose = []
@@ -173,7 +177,7 @@ function startWorker() {
       cancelWorker = null
       worker?.terminate()
       worker = loading = null
-      busy = false
+      busy = null
       reject(new Error(message))
       if (tracker.ready) {
         stopCamera()
@@ -191,9 +195,9 @@ function startWorker() {
       if (data.type === 'error') return fail(data.message)
       tracker.stats.setup = data.setup
       if (data.type === 'ready') return resolve()
-      busy = false
+      busy = null
       receive(data)
-      if (shot !== sent) send() // a newer picture arrived meanwhile
+      if (shot && shot !== sent) send() // a newer picture arrived meanwhile
     }
     // Add ?tracker=cpu to the address if a graphics driver misbehaves.
     const from = new URLSearchParams(location.search).get('tracker') === 'cpu' ? 1 : 0
@@ -243,12 +247,8 @@ function watchFrames(id) {
     previous = now
     tracker.stats.arrived = now
     const when = stamp(taken, now)
-    if (tooOld(now, when.time)) {
-      tracker.stats.late++
-      return
-    }
     if (busy && shot !== sent) tracker.stats.skipped++
-    shot = { ...when, id }
+    shot = { ...when, arrived: now, id }
     if (!busy) send()
   }
   next()
@@ -258,16 +258,16 @@ function watchFrames(id) {
 async function send() {
   const s = (sent = shot)
   if (!s || !worker) return
-  if (tooOld(performance.now(), s.time)) {
+  if (tooOld(performance.now(), s.arrived)) {
     tracker.stats.late++
     return
   }
-  busy = true
+  busy = s
   try {
     const picture = await createImageBitmap(feed)
     if (s.id !== serial) {
       picture.close()
-
+      release(s)
       return
     }
     // MediaPipe needs times that only ever go up, across cameras too.
@@ -275,8 +275,14 @@ async function send() {
     lastSent = s.time
     worker.postMessage({ type: 'picture', picture, time: s.time }, [picture])
   } catch {
-    if (s.id === serial) busy = false
+    release(s)
   }
+}
+// Only the picture that holds the tracker may free it. A new worker may already be on another one.
+function release(s) {
+  if (busy !== s) return
+  busy = null
+  if (shot && shot !== s) send()
 }
 let lastSent = 0
 
@@ -289,11 +295,12 @@ function receive({ points, time, cost }) {
   stats.source = sent.source
   if (Number.isFinite(cost)) stats.cost = average(stats.cost, cost)
   stats.delay = average(stats.delay, now - time)
-  if (tooOld(now, time)) {
+  if (tooOld(now, sent.arrived)) {
     stats.late++
     return
   }
   stats.frame = time
+  stats.heard = now
   stats.visibility = Math.round(
     100 * Math.max(0, points?.[15]?.visibility || 0, points?.[16]?.visibility || 0),
   )
@@ -301,14 +308,14 @@ function receive({ points, time, cost }) {
     for (const i of JOINTS)
       (filters[i] ||= new JointFilter(
         [11, 12, 23, 24].includes(i) ? { ...TUNING, steady: 1.25, lead: 0.24, maxSpeed: 4 } : TUNING,
-      )).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility)
+      )).add({ x: 1 - points[i].x, y: points[i].y }, time / 1000, points[i].visibility, now / 1000)
 }
 
 // Call once per screen refresh.
 export function updatePose(dt) {
   const now = performance.now() / 1000,
     pose = []
-  tracker.lagging = tracker.ready && tooOld(now * 1000, tracker.stats.frame ?? tracker.started)
+  tracker.lagging = tracker.ready && tooOld(now * 1000, tracker.stats.heard ?? tracker.started)
   if (tracker.ready && !tracker.lagging)
     for (const i of JOINTS) pose[i] = filters[i]?.at(now, dt) || null
   tracker.pose = pose

@@ -24,6 +24,11 @@ function under(x, y, current) {
   return b.width && x > b.left - SLACK && x < b.right + SLACK && y > b.top - SLACK && y < b.bottom + SLACK ? current : null
 }
 
+// Pop-up windows cover the whole page, so the hand markers have to be drawn inside the open one.
+export function drawHandsIn(host) {
+  if (canvas.parentNode !== host) host.append(canvas)
+}
+
 export function clearHands() {
   const [w, h] = fit(canvas)
   c.clearRect(0, 0, w, h)
@@ -52,7 +57,14 @@ export function updateHolds(hands, t, dt, { seconds = 1.1, quiet = false } = {})
   const best = new Map()
   for (const h of Object.values(next)) best.set(h.el, Math.max(best.get(h.el) || 0, h.p))
   best.forEach((p, el) => paint(el, Math.min(1, p)))
-  if (press) { restHands(t); press.click() }
+  if (press) { restHands(t); activate(press) }
+}
+
+// A hand can't open a dropdown, so holding one moves to its next choice.
+function activate(el) {
+  if (el.tagName !== 'SELECT') return el.click()
+  el.selectedIndex = (el.selectedIndex + 1) % el.length
+  el.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
 function cursor(x, y, p, on, r) {

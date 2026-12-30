@@ -2,7 +2,7 @@ import { snapshot, download } from './serve.js'
 import { daily, segment, training, award } from './training.js'
 import { fixture } from './night.js'
 let challenge = null
-import { party } from './party.js'
+import { party, confirmTwice } from './party.js'
 import { route, stage, accuracy } from './cup.js'
 let cup = null
 import { unlock, impact } from './impact.js'
@@ -25,7 +25,7 @@ import {
   chooseCamera,
 } from './tracking.js'
 import { beginCalibration, calibrationFrame, drawMirror, show } from './calibration.js'
-import { updateHolds, clearHands, restHands } from './hold.js'
+import { updateHolds, clearHands, restHands, drawHandsIn } from './hold.js'
 import { GAMES, game, newGame, forgetHands, gameFrame, poster } from './games.js'
 
 const $ = (id) => document.getElementById(id)
@@ -42,8 +42,13 @@ let mouse = { x: 0.5, y: 0.5 }
 const keys = new Set()
 let denied = false,
   stalled = 0
-const music = new Audio('./pulse.mp3')
+const music = new Audio()
 music.volume = 0.48
+// Load the whole track first. Simple servers, like Python's, can't jump to a point in a file.
+fetch('./pulse.mp3')
+  .then((r) => (r.ok ? r.blob() : Promise.reject()))
+  .then((track) => (music.src = URL.createObjectURL(track)))
+  .catch(() => (music.src = './pulse.mp3'))
 $('mute').onclick = () => {
   music.muted = !music.muted
   $('mute').setAttribute('aria-pressed', String(!music.muted))
@@ -181,7 +186,7 @@ async function fillCameras() {
 }
 $('camera-list').onchange = (e) => {
   chooseCamera(e.target.value, e.target.selectedOptions[0].text)
-  stopCamera()
+  stopCamera(true)
   connect()
 }
 // An iPhone shows up a moment after it is mounted
@@ -378,7 +383,8 @@ $('primary').onclick = () => {
   if (cup && !cup.next) return $('cup').click()
   play(cup?.next || game.id)
 }
-$('quit').onclick = () => go('lobby')
+$('quit').onclick = () =>
+  night.active ? confirmTwice($('quit'), 'Quit match?', () => go('lobby')) : go('lobby')
 $('pause').onclick = pause
 
 /* ---------- Mouse, touch and keyboard ---------- */
@@ -425,11 +431,15 @@ function frame(t) {
   const dt = Math.min(0.1, Math.max(0, (t - last) / 1000))
   last = t
   updatePose(dt)
-  if (document.querySelector('dialog[open]')) {
-    clearHands()
+  const dialog = document.querySelector('dialog[open]')
+  drawHandsIn(dialog || document.body)
+  if (dialog) {
+    // Longer hold here: people are swapping places in front of the camera
+    if (tracker.ready) updateHolds(readHands(), t, dt, { seconds: 1.6 })
+    else clearHands()
     return
   }
-  tracker.body = body.sample(tracker.pose, $('effort').selectedIndex === 0)
+  tracker.body = body.sample(tracker.pose, $('effort').selectedIndex === 0, screen === 'count')
   if (!$('readout').hidden) {
     const r = readout()
     text(
@@ -588,6 +598,30 @@ $('tv').onchange = () => {
 $('stats').onclick = () => {
   $('readout').hidden = !$('readout').hidden
 }
+
+/* ---------- Remember settings ---------- */
+const SETTINGS = 'rally-settings',
+  remembered = ['profile', 'effort', 'range', 'tv', 'assist', 'calm']
+function saveSettings() {
+  const data = { muted: music.muted }
+  for (const id of remembered) data[id] = $(id).type === 'checkbox' ? $(id).checked : $(id).value
+  try {
+    localStorage.setItem(SETTINGS, JSON.stringify(data))
+  } catch {}
+}
+try {
+  const data = JSON.parse(localStorage.getItem(SETTINGS)) || {}
+  for (const id of remembered) {
+    const el = $(id)
+    if (el.type === 'checkbox') el.checked = data[id] === true
+    else if ([...el.options].some((o) => o.value === data[id])) el.value = data[id]
+    el.dispatchEvent(new Event('change'))
+  }
+  if (data.muted) $('mute').click()
+} catch {}
+for (const id of remembered) $(id).addEventListener('change', saveSettings)
+$('mute').addEventListener('click', saveSettings)
+
 go('lobby')
 status()
 document.fonts.ready.then(posters)

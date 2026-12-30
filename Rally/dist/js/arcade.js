@@ -97,13 +97,21 @@ export function stroke(trail,p,now){
   }
   return 0
 }
-function crosses(a, b, o) {
-  if (!a) return false
+// Speed over the last 50 ms, in screens per second. Distance per frame would make the same
+// swipe count at 60 Hz and miss at 120 Hz.
+function speed(trail, p, now) {
+  const from = trail.findLast((q) => q.t <= now - 0.05) ?? trail[0]
+  return Math.hypot(p.x - from.x, p.y - from.y) / clampFrame(now - (from.t ?? now - 1 / 60))
+}
+// The app never advances more than 0.1 s at once
+const clampFrame = (s) => Math.max(0.001, Math.min(0.1, s))
+function crosses(trail, b, o, now) {
+  const a = trail?.at(-1)
+  if (!a || speed(trail, b, now) < 0.2) return false
   const x = b.x - a.x,
     y = b.y - a.y,
     d = x * x + y * y
-  if (d < 0.000015) return false
-  const t = clamp(((o.x - a.x) * x + (o.y - a.y) * y) / d)
+  const t = d ? clamp(((o.x - a.x) * x + (o.y - a.y) * y) / d) : 0
   return Math.hypot(a.x + t * x - o.x, a.y + t * y - o.y) < 0.13
 }
 export function windowFor(o) {
@@ -116,9 +124,9 @@ export function hits(o, now, hands, paths, body) {
   if (o.kind === 'DUCK') return body.duck
   if (o.kind === 'SLICE' && hands[15] && hands[16]) {
     const side = o.lane < 0 ? 15 : 16
-    return crosses(paths[side]?.at(-1), hands[side], o)
+    return crosses(paths[side], hands[side], o, now)
   }
-  return Object.entries(hands).some(([id, p]) => crosses(paths[id]?.at(-1), p, o))
+  return Object.entries(hands).some(([id, p]) => crosses(paths[id], p, o, now))
 }
 export function advance(g, dt, hands, body) {
   const now = (g.elapsed = Math.min(g.end??30, g.elapsed + dt))
@@ -152,7 +160,7 @@ export function advance(g, dt, hands, body) {
       const gain = (perfect ? 15 : 10) * Math.min(4, 1 + Math.floor(g.chain / 5))
       let bonus = 0
       if (o.kind === 'RETURN') {
-        const [id, p] = Object.entries(hands).find(([k, v]) => crosses(g.paths[k]?.at(-1), v, o))
+        const [id, p] = Object.entries(hands).find(([k, v]) => crosses(g.paths[k], v, o, now))
         // Aim from recent lateral travel, so a vertical block stays near center.
         const trail = g.paths[id],
           dx = stroke(trail,p,now)
@@ -398,7 +406,7 @@ export function paint(c, w, h, g, body = {}, poster = false) {
       return
     }
     label(
-      (g.paths.tag ? 'PADDLE' : 'SWING') + '   /   ' + g.winners + ' WINNERS',
+      (g.paths.tag ? 'PADDLE' : 'SWING') + '   /   ' + g.winners + (g.winners === 1 ? ' WINNER' : ' WINNERS'),
       0.5,
       0.38,
       Math.min(24, w * 0.045),
